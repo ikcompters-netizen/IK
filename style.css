@@ -72,13 +72,7 @@ nav svg {
   letter-spacing: -1.6px;
   font-weight: 820;
 }
-.logo i {
-  font-size: 42px;
-  letter-spacing: -3px;
-  font-weight: 1000;
-  color: #1463ee;
-  transform: skew(-10deg);
-}
+.logo img { width: 1.65em; height: 1.65em; margin: 0; }
 .search {
   flex: 1;
   max-width: 620px;

@@ -213,7 +213,7 @@ function App() {
       </aside>
       <section className="header">
         <button className="logo" onClick={() => (location.href = "/")}>
-          <i>IK</i> Laptops
+          <img src="/ik.svg" alt="IK" /> Laptops
         </button>
         <form
           className="search"
