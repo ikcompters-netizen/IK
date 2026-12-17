@@ -1,11 +1,5 @@
-export const productPath = (p) =>
-  "/laptops/" +
-  p.id +
-  "-" +
-  p.name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+import { productPath } from "./catalog.mjs";
+export { productPath };
 export const currentRoute = () =>
   location.hash ||
   location.pathname
@@ -19,17 +13,40 @@ export function metadata(p) {
   document.title = p.name + " Price in Pakistan | IK Laptops";
   canonical.href = new URL(productPath(p), canonical.href).href;
   description.content = `${p.name} · ${p.spec} · From Rs. ${p.price.toLocaleString()} at IK Computers, Lahore.`;
+  const image = new URL(p.photo || "/share.jpg", canonical.href).href;
+  const tags = {
+    "og:title": document.title,
+    "og:description": description.content,
+    "og:url": canonical.href,
+    "og:image": image,
+    "og:image:alt": p.name,
+    "twitter:title": document.title,
+    "twitter:description": description.content,
+    "twitter:image": image,
+    "twitter:image:alt": p.name,
+  };
+  const reset = Object.entries(tags).map(([key, value]) => {
+    const el = document.querySelector(
+      `meta[property="${key}"],meta[name="${key}"]`,
+    );
+    const original = el.content;
+    el.content = value;
+    return () => (el.content = original);
+  });
   const script = document.createElement("script");
   script.type = "application/ld+json";
   script.textContent = JSON.stringify({
     "@context": "https://schema.org",
     "@type": "Product",
     name: p.name,
-    image: new URL(p.photo, canonical.href).href,
+    image,
+    sku: `IK-${p.id}`,
+    brand: { "@type": "Brand", name: p.name.split(" ")[0] },
     description: p.spec,
     offers: {
       "@type": "Offer",
       url: canonical.href,
+      itemCondition: `https://schema.org/${p.condition === "Used" ? "Used" : "New"}Condition`,
       priceCurrency: "PKR",
       price: p.price,
       availability:
@@ -40,6 +57,7 @@ export function metadata(p) {
   });
   document.head.append(script);
   return () => {
+    reset.forEach((fn) => fn());
     script.remove();
     [document.title, canonical.href, description.content] = before;
   };
