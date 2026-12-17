@@ -1,0 +1,111 @@
+.repairBox {
+  margin: 18px auto;
+  padding: 18px 22px;
+  background: #eff6ff;
+  border: 1px solid #caddfb;
+  border-radius: 14px;
+  color: #405674;
+  line-height: 1.55;
+  font-size: 13px;
+}
+.repairHead,
+.repairHead strong,
+.repairHead label,
+.repairGrid b,
+.repairChoices {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.repairHead {
+  justify-content: space-between;
+}
+.repairHead strong,
+.repairGrid b {
+  color: #102956;
+  font-size: 17px;
+}
+.repairHead svg,
+.repairGrid svg {
+  color: #0963df;
+  flex-shrink: 0;
+}
+.repairHead label {
+  width: 60%;
+  background: white;
+  border: 1px solid #aec8ef;
+  border-radius: 9px;
+  padding: 12px;
+}
+.repairHead input {
+  width: 100%;
+  min-width: 0;
+  font-size: 15px;
+  outline: none;
+}
+.repairHead label:focus-within {
+  outline: 2px solid #176ce4;
+}
+.repairChoices {
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.repairChoices button {
+  background: white;
+  border-radius: 6px;
+  padding: 4px 9px;
+  color: #174c98;
+}
+.repairChoices button:hover {
+  background: #dbeafe;
+}
+.repairBox a {
+  color: #075ed6;
+  font-weight: 650;
+  text-decoration: none;
+}
+.repairBox a:hover {
+  text-decoration: underline;
+}
+.repairResult {
+  margin-top: 15px;
+}
+.repairGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 10px;
+}
+.repairGrid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  background: white;
+  border-radius: 10px;
+  padding: 15px;
+}
+.repairGrid a:last-child {
+  margin-top: auto;
+  padding-top: 6px;
+}
+.repairGrid small {
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .repairHead {
+    display: grid;
+    grid-template-columns: 100%;
+  }
+  .repairHead label {
+    width: 100%;
+  }
+  .repairHead input {
+    font-size: 16px;
+  }
+  .repairGrid {
+    grid-template-columns: 1fr;
+  }
+  .repairBox {
+    padding: 14px;
+  }
+}
