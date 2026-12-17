@@ -479,3 +479,4 @@ function Root() {
   return admin ? <Admin db={db} money={money} /> : <App />;
 }
 createRoot(document.querySelector("#root")).render(<Root />);
+import "./brand.css";
