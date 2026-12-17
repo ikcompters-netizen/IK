@@ -12,7 +12,9 @@ export function metadata(p) {
     before = [document.title, canonical.href, description.content];
   document.title = p.name + " Price in Pakistan | IK Laptops";
   canonical.href = new URL(productPath(p), canonical.href).href;
-  description.content = `${p.name} · ${p.spec} · From Rs. ${p.price.toLocaleString()} at IK Computers, Lahore.`;
+  description.content = !p.price
+    ? `${p.name} · ${p.spec} · Contact IK Computers for price and availability.`
+    : `${p.name} · ${p.spec} · From Rs. ${p.price.toLocaleString()} at IK Computers, Lahore.`;
   const image = new URL(p.photo || "/share.jpg", canonical.href).href;
   const tags = {
     "og:title": document.title,
@@ -43,17 +45,19 @@ export function metadata(p) {
     sku: `IK-${p.id}`,
     brand: { "@type": "Brand", name: p.name.split(" ")[0] },
     description: p.spec,
-    offers: {
-      "@type": "Offer",
-      url: canonical.href,
-      itemCondition: `https://schema.org/${p.condition === "Used" ? "Used" : "New"}Condition`,
-      priceCurrency: "PKR",
-      price: p.price,
-      availability:
-        p.stock == null
-          ? undefined
-          : "https://schema.org/" + (p.stock ? "InStock" : "OutOfStock"),
-    },
+    offers: !p.price
+      ? undefined
+      : {
+          "@type": "Offer",
+          url: canonical.href,
+          itemCondition: `https://schema.org/${p.condition === "Used" ? "Used" : "New"}Condition`,
+          priceCurrency: "PKR",
+          price: p.price,
+          availability:
+            p.stock == null
+              ? undefined
+              : "https://schema.org/" + (p.stock ? "InStock" : "OutOfStock"),
+        },
   });
   document.head.append(script);
   return () => {
