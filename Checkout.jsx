@@ -27,6 +27,7 @@ function Pin({ pin, set }) {
   }, []);
   useEffect(() => {
     if (!pin) return;
+    if (!map.current.getBounds().contains(pin)) map.current.setView(pin, 17);
     const marker = L.marker(pin, {
       draggable: true,
       icon: L.divIcon({
@@ -108,6 +109,9 @@ export default function Checkout({
   loading,
   failed,
 }) {
+  const [saved, saveAddress] = useState(() =>
+    JSON.parse(localStorage.ikAddress || "null"),
+  );
   const [pin, set] = useState(null),
     [error, E] = useState(""),
     [busy, B] = useState(false),
@@ -209,6 +213,8 @@ export default function Checkout({
         })),
       });
       if (error) throw error;
+      if (document.querySelector("#rememberDelivery")?.checked)
+        localStorage.ikAddress = JSON.stringify({ ...values, pin });
       R(id.current);
       clear();
     } catch (err) {
@@ -230,6 +236,7 @@ export default function Checkout({
           <article>
             <CheckCircle />
             <h3>Thank you for your order</h3>Reference: {receipt}
+            <a href={"#/track/" + receipt}>Track order & warranty</a>
             <p>We’ll call to confirm your order and delivery details.</p>
           </article>
         ) : !bag.length ? (
@@ -244,6 +251,31 @@ export default function Checkout({
           <form onSubmit={submit}>
             <fieldset disabled={busy}>
               <h2>Delivery details</h2>
+              {saved && (
+                <header>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      const f = e.target.form;
+                      for (const k of ["city", "customer", "address"])
+                        f.elements[k].value = saved[k];
+                      P(saved.phone);
+                      set(saved.pin);
+                    }}
+                  >
+                    Use saved delivery address
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      localStorage.removeItem("ikAddress");
+                      saveAddress(null);
+                    }}
+                  >
+                    Forget address
+                  </button>
+                </header>
+              )}
               <label>
                 Full name
                 <input
@@ -295,6 +327,14 @@ export default function Checkout({
               </label>
               <p role="status">{lookup}</p>
               <Pin pin={pin} set={set} />
+              <label>
+                <input
+                  style={{ width: "auto", display: "inline" }}
+                  type="checkbox"
+                  id="rememberDelivery"
+                />{" "}
+                Remember delivery details on this device
+              </label>
             </fieldset>
             <fieldset disabled={busy}>
               <h2>Order summary</h2>
@@ -331,8 +371,23 @@ export default function Checkout({
               </header>
               <span>
                 <Truck />
-                Cash on delivery
+                Payment preference
               </span>
+              <select name="payment" aria-label="Payment preference">
+                {[
+                  "Cash on delivery",
+                  "Bank transfer",
+                  "JazzCash",
+                  "Easypaisa",
+                  "Raast",
+                ].map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
+              <p>
+                No online charge. Confirm payment instructions directly with the
+                shop.
+              </p>
               <p>
                 Delivery charges and availability will be confirmed by phone
                 before dispatch.

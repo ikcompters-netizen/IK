@@ -1,3 +1,4 @@
+import { Business, Fulfil, specs } from "./Business";
 import React, { useState, useEffect } from "react";
 import {
   LayoutDashboard,
@@ -21,9 +22,26 @@ const tabs = [
     "Customers",
     "Reviews",
     "Settings",
+    "Operations",
   ],
-  icons = [LayoutDashboard, Laptop, ShoppingBag, Users, Star, Settings],
-  statuses = ["Pending", "Confirmed", "Shipped", "Delivered", "Cancelled"];
+  icons = [
+    LayoutDashboard,
+    Laptop,
+    ShoppingBag,
+    Users,
+    Star,
+    Settings,
+    LayoutDashboard,
+  ],
+  statuses = [
+    "Pending",
+    "Confirmed",
+    "Inspected",
+    "Packed",
+    "Shipped",
+    "Delivered",
+    "Cancelled",
+  ];
 const total = (o) =>
   o.items.reduce((sum, i) => sum + (Number(i?.qty) * Number(i?.price) || 0), 0);
 async function checked(request) {
@@ -180,6 +198,11 @@ export default function Admin({ db, money }) {
     const form = new FormData(e.target);
     run(async () => {
       const obj = Object.fromEntries(form);
+      obj.details = {};
+      for (const k of specs) {
+        if (obj[k]) obj.details[k] = obj[k];
+        delete obj[k];
+      }
       for (const k of ["photo", "rear"]) {
         const file = obj[k + "File"];
         delete obj[k + "File"];
@@ -200,7 +223,17 @@ export default function Admin({ db, money }) {
       obj.published = obj.published === "true";
       const table = db.from("ik_products");
       await checked(
-        (edit.id ? table.update(obj).eq("id", edit.id) : table.insert(obj))
+        (edit.id
+          ? table
+              .update(obj)
+              .eq("id", edit.id)
+              .filter(
+                "stock",
+                edit.stock == null ? "is" : "eq",
+                edit.stock ?? "null",
+              )
+          : table.insert(obj)
+        )
           .select("id")
           .single(),
       );
@@ -241,7 +274,10 @@ export default function Admin({ db, money }) {
               {money(Number(i?.price) || 0)} each
             </p>
           ))}
-          <small>Verify submitted prices and stock before confirmation.</small>
+          <Fulfil db={db} o={o} save={save} />
+          <small>
+            Confirming reserves shared stock. Cancelling releases it.
+          </small>
           <label>
             Order status
             <select
@@ -387,6 +423,26 @@ export default function Admin({ db, money }) {
         )}
         {edit && (
           <form className="box editGrid" onSubmit={editor}>
+            <label>
+              Shared stock (all shops)
+              <input
+                required
+                name="stock"
+                type="number"
+                min="0"
+                defaultValue={edit.stock}
+              />
+            </label>
+            {specs.map((k) => (
+              <label key={k}>
+                {k}
+                <input
+                  name={k}
+                  defaultValue={edit.details?.[k]}
+                  type={k === "Video URL" ? "url" : "text"}
+                />
+              </label>
+            ))}
             {[
               ["name", "Brand and model"],
               ["spec", "Processor, display and other specs"],
@@ -457,11 +513,82 @@ export default function Admin({ db, money }) {
         {tab === 1 && !edit && (
           <div className="box">
             <h2>Inventory ({products.length})</h2>
+            <details>
+              <summary>Import laptops from CSV</summary>
+              <p>
+                Required columns:
+                name,spec,price,price16,stock,condition,category,photo. Imports
+                are hidden until published.
+              </p>
+              <input
+                type="file"
+                accept=".csv"
+                onChange={(e) => {
+                  const file = e.target.files[0];
+                  if (!file) return;
+                  run(async () => {
+                    const { default: csv } = await import("papaparse");
+                    const { data, errors } = csv.parse(await file.text(), {
+                      header: true,
+                      skipEmptyLines: "greedy",
+                    });
+                    if (errors.length || !data.length || data.length > 500)
+                      throw Error("Check CSV format (1–500 rows).");
+                    const batch = data.map(
+                      (
+                        {
+                          name,
+                          spec,
+                          price,
+                          price16,
+                          stock,
+                          condition,
+                          category,
+                          photo,
+                        },
+                        i,
+                      ) => {
+                        if (
+                          !name ||
+                          !spec ||
+                          !photo?.startsWith("https://") ||
+                          !["Used", "New"].includes(condition) ||
+                          !["Gaming", "Business", "Student"].includes(
+                            category,
+                          ) ||
+                          ![price, price16, stock].every((n) =>
+                            /^\d+$/.test(n),
+                          ) ||
+                          !+price ||
+                          !+price16
+                        )
+                          throw Error(`Check CSV row ${i + 2}`);
+                        return {
+                          name,
+                          spec,
+                          price,
+                          price16,
+                          stock,
+                          condition,
+                          category,
+                          photo,
+                          published: false,
+                        };
+                      },
+                    );
+                    if (confirm(`Import ${batch.length} hidden laptops?`)) {
+                      await checked(db.from("ik_products").insert(batch));
+                      await load();
+                    }
+                  });
+                }}
+              />
+            </details>
             {products.filter(match).map((p) => (
               <div className="line" key={p.id}>
                 <img src={p.photo} />
                 <div>
-                  {p.name}
+                  {p.name} · Stock: {p.stock ?? "Not set"}
                   <small>
                     {p.condition} · {money(p.price)} ·{" "}
                     {p.published ? "Published" : "Hidden"}
@@ -567,6 +694,7 @@ export default function Admin({ db, money }) {
             ))}
           </div>
         )}
+        {tab === 6 && <Business db={db} orders={orders} products={products} />}
         {tab === 5 && (
           <form
             className="box"
