@@ -11,7 +11,7 @@ body .landing {
   gap: 3%;
   padding: 40px 0;
 }
-.landing label,
+.landing .shopLocations,
 .actions,
 .actions a,
 .ranges a {
@@ -19,7 +19,7 @@ body .landing {
   align-items: center;
   gap: 8px;
 }
-.landing label {
+.landing .shopLocations {
   font-size: 14px;
   color: #155bc6;
   font-weight: 650;
@@ -325,7 +325,7 @@ body .categories {
   .more .ranges > * {
     white-space: normal;
   }
-  .landing label {
+  .landing .shopLocations {
     font-size: 12px;
   }
 }
@@ -588,4 +588,18 @@ footer.storeEnd button {
   .slidePhoto img {
     animation: none;
   }
+}
+.shopLocations {
+  flex-wrap: wrap;
+}
+.shopLocations a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+.shopLocations a:hover,
+.shopLocations a:focus-visible {
+  text-decoration: underline;
 }
