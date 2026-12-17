@@ -1,0 +1,107 @@
+.checkout section {
+  display: block;
+  max-width: 1150px;
+}
+.checkout a {
+  color: #135cc7;
+  text-decoration: none;
+}
+.checkout form {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  align-items: start;
+  gap: 24px;
+}
+.checkout fieldset {
+  min-width: 0;
+  border: 1px solid #dee6ef;
+  background: white;
+  border-radius: 15px;
+  padding: 24px;
+  margin: 0;
+}
+.checkout label {
+  display: block;
+  margin-top: 18px;
+  font-weight: 600;
+}
+.checkout input {
+  display: block;
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #ced7e3;
+  border-radius: 8px;
+  margin: 7px 0;
+  font-weight: 400;
+}
+.checkout small,
+.checkout p {
+  font-size: 14px;
+  color: #51617a;
+  line-height: 1.6;
+}
+.checkout input:user-invalid {
+  border-color: #c52431;
+}
+.checkout .blue {
+  width: 100%;
+  justify-content: center;
+}
+.checkout [role="alert"] {
+  color: #ba1829;
+}
+.deliveryMap {
+  height: 290px;
+  border-radius: 12px;
+  isolation: isolate;
+}
+.deliveryMap img {
+  margin: 0;
+  object-fit: fill;
+}
+.deliveryDot {
+  background: #1662ec;
+  border: 3px solid white;
+  border-radius: 50% 50% 50% 0;
+  transform-origin: center;
+  rotate: -45deg;
+  box-shadow: 0 3px 7px #0005;
+}
+.orderLine {
+  display: flex;
+  gap: 14px;
+  padding: 22px 0;
+  border-bottom: 1px solid #ddd;
+}
+.orderLine img {
+  width: 23%;
+  height: 86px;
+  margin: 0;
+}
+.orderLine > div {
+  flex: 1;
+}
+.orderLine header {
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.orderLine button {
+  padding: 5px 10px;
+  background: #edf3ff;
+  border-radius: 6px;
+}
+.checkout header {
+  flex-wrap: wrap;
+}
+.checkout fieldset:last-child {
+  position: sticky;
+  top: 15px;
+}
+@media (max-width: 800px) {
+  .checkout form {
+    grid-template-columns: 100%;
+  }
+  .checkout fieldset {
+    padding: 16px;
+  }
+}
