@@ -85,6 +85,9 @@ const quote = (text) =>
 export function Page({ p, add, money, shop, children, live }) {
   const [ram, R] = useState(8),
     [image, I] = useState(p.photo),
+    [memory, setMemory] = useState("16GB"),
+    [storage, setStorage] = useState("512GB"),
+    [copied, setCopied] = useState(""),
     [custom, C] = useState("");
   const item = variants(p).find((v) => v.ram === ram);
   useEffect(() => {
@@ -151,19 +154,72 @@ export function Page({ p, add, money, shop, children, live }) {
               </button>
             ) : (
               <>
+                <div className="customOptions">
+                  <label>
+                    RAM
+                    <select
+                      value={memory}
+                      onChange={(e) => setMemory(e.target.value)}
+                    >
+                      {["8GB", "16GB", "32GB", "64GB"].map((x) => (
+                        <option key={x}>{x}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    SSD
+                    <select
+                      value={storage}
+                      onChange={(e) => setStorage(e.target.value)}
+                    >
+                      {["256GB", "512GB", "1TB", "2TB"].map((x) => (
+                        <option key={x}>{x}</option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
                 <textarea
-                  placeholder="Tell us your preferred RAM and storage"
+                  placeholder="Additional requests (optional)"
                   value={custom}
                   onChange={(e) => C(e.target.value)}
                 />
                 <a
                   className="blue"
-                  href={quote(p.name + " custom configuration: " + custom)}
+                  href={quote(
+                    p.name +
+                      ` with ${memory} RAM and ${storage} SSD, subject to compatibility. ` +
+                      custom,
+                  )}
                 >
                   Request on WhatsApp <MessageCircle />
                 </a>
               </>
             )}
+            <div className="productLinks">
+              <button
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(location.href);
+                    setCopied("Link copied");
+                  } catch {
+                    window.prompt("Copy product link", location.href);
+                  }
+                }}
+              >
+                {copied || "Copy product link"}
+              </button>
+              {item && (
+                <a
+                  href={quote(
+                    item.name +
+                      " and confirm availability at " +
+                      money(item.price),
+                  )}
+                >
+                  Check stock on WhatsApp ↗
+                </a>
+              )}
+            </div>
           </div>
         </div>
         <h2>RAM & SSD upgrades</h2>
