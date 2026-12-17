@@ -1,3 +1,4 @@
+import { categoryLabel } from "./catalog.mjs";
 import ChargerFinder from "./Chargers";
 import React from "react";
 import { accessories } from "./catalog.mjs";
@@ -27,6 +28,7 @@ const types = [
     "Ergonomic",
     "Silent click",
     "Rechargeable",
+    "Wireless trackball", "Retractable USB mini mouse",
   ],
   [
     "Wired USB",
@@ -37,6 +39,7 @@ const types = [
     "Backlit",
     "Laptop replacement",
     "Keyboard & mouse combo",
+    "USB numeric keypad", "Foldable Bluetooth keyboard",
   ],
 ];
 export default function Accessories({ shop, filter, limits, update }) {
@@ -58,7 +61,7 @@ export default function Accessories({ shop, filter, limits, update }) {
               src={"/" + ["charger", "cable", "mouse", "keyboard"][i] + ".jpg"}
             />
             <div>
-              {name}
+              {categoryLabel(name)}
               <small>
                 {
                   [
@@ -77,7 +80,7 @@ export default function Accessories({ shop, filter, limits, update }) {
       {idx === 0 && <ChargerFinder limits={limits} update={update} />}
       {idx > 0 && (
         <article>
-          <h3>Ask about {filter.toLowerCase()}</h3>
+          <h3>Ask about {categoryLabel(filter).toLowerCase()}</h3>
           <p>
             Choose a type to check price and availability on WhatsApp.{" "}
             {idx === 0
@@ -92,7 +95,7 @@ export default function Accessories({ shop, filter, limits, update }) {
               href={
                 "https://wa.me/923459494129?text=" +
                 encodeURIComponent(
-                  `Hello IK Computers, please confirm price and availability for ${filter}: ${t}.`,
+                  `Hello IK Computers, please confirm price and availability for ${categoryLabel(filter)}: ${t}.`,
                 )
               }
             >

@@ -1,3 +1,4 @@
+import { categoryLabel } from "./catalog.mjs";
 import { ChargerInputs, chargerFields } from "./Chargers";
 import { accessories, accessory } from "./catalog.mjs";
 import { Business, Fulfil, specs } from "./Business";
@@ -67,6 +68,7 @@ export default function Admin({ db, money }) {
     [error, E] = useState(""),
     [notice, N] = useState(""),
     [edit, D] = useState(null),
+    [category, selectCategory] = useState(""),
     [query, Q] = useState(""),
     [status, S] = useState(""),
     [[products, orders, reviews], rows] = useState([[], [], []]);
@@ -91,7 +93,11 @@ export default function Admin({ db, money }) {
       await fn();
       N(msg);
     } catch (e) {
-      E(e.message);
+      E(
+        e.code === "23505" && e.message.includes("ik_charger")
+          ? "Duplicate charger: check the name, image, brand, wattage and connector before saving."
+          : e.message,
+      );
     } finally {
       B(false);
     }
@@ -119,6 +125,7 @@ export default function Admin({ db, money }) {
       await load();
     }, msg);
   function go(i) {
+    selectCategory("");
     T(i);
     Q("");
     S("");
@@ -191,7 +198,9 @@ export default function Admin({ db, money }) {
       }, {}),
     );
   const match = (row) =>
-    JSON.stringify(row).toLowerCase().includes(query.toLowerCase().trim());
+    (categoryLabel(row.category) + " " + JSON.stringify(row))
+      .toLowerCase()
+      .includes(query.toLowerCase().trim());
   const shown = orders.filter(
     (o) => match(o) && (!status || o.status === status),
   );
@@ -212,17 +221,49 @@ export default function Admin({ db, money }) {
         if (file.size) {
           if (file.size > 5242880) throw Error("Maximum image size: 5 MB");
           const bucket = db.storage.from("ik-catalog");
+          const charger = obj.category === "Laptop chargers";
+          const filename = charger
+            ? "chargers/" +
+              Array.from(
+                new Uint8Array(
+                  await crypto.subtle.digest(
+                    "SHA-256",
+                    await file.arrayBuffer(),
+                  ),
+                ),
+                (x) => x.toString(16).padStart(2, "0"),
+              ).join("")
+            : crypto.randomUUID();
+          if (
+            charger &&
+            products.some(
+              (p) =>
+                p.id !== edit.id &&
+                p.category === obj.category &&
+                [p.photo, p.rear].some((url) => url?.includes(filename)),
+            )
+          )
+            throw Error(
+              "This charger image is already used. Choose another photo.",
+            );
+          if (charger && edit[k]?.includes(filename)) {
+            obj[k] = edit[k];
+            continue;
+          }
           const { path } = await checked(
-            bucket.upload(
-              crypto.randomUUID() + "." + file.type.split("/")[1],
-              file,
-            ),
+            bucket.upload(filename + "." + file.type.split("/")[1], file),
           );
           obj[k] = bucket.getPublicUrl(path).data.publicUrl;
         }
         if (k === "photo" && !obj[k])
           throw Error("Choose a main image or enter an image URL.");
       }
+      if (
+        obj.category === "Laptop chargers" &&
+        obj.rear &&
+        obj.rear === obj.photo
+      )
+        throw Error("Use a different alternate photo or leave it blank.");
       obj.published = obj.published === "true";
       const table = db.from("ik_products");
       await checked(
@@ -442,7 +483,9 @@ export default function Admin({ db, money }) {
                   name={k}
                 >
                   {options.map((x) => (
-                    <option key={x}>{x}</option>
+                    <option value={x} key={x}>
+                      {categoryLabel(x)}
+                    </option>
                   ))}
                 </select>
               </label>
@@ -490,7 +533,7 @@ export default function Admin({ db, money }) {
                   {label}
                   <input
                     required
-                    defaultValue={edit[k]}
+                    defaultValue={k === "price" && !edit.price ? "" : edit[k]}
                     type={k.startsWith("price") ? "number" : "text"}
                     min="1"
                     name={k}
@@ -615,46 +658,67 @@ export default function Admin({ db, money }) {
                 }}
               />
             </details>
-            {products.filter(match).map((p) => (
-              <div className="line" key={p.id}>
-                <img src={p.photo} />
-                <div>
-                  {p.name} · Stock: {p.stock ?? "Not set"}
-                  <small>
-                    {p.condition} · {money(p.price)} ·{" "}
-                    {p.published ? "Published" : "Hidden"}
-                  </small>
+            <div className="bar">
+              <select
+                aria-label="Inventory category"
+                value={category}
+                onChange={(e) => selectCategory(e.target.value)}
+              >
+                <option value="">All categories</option>
+                {[...new Set(products.map((p) => p.category))].map((x) => (
+                  <option key={x} value={x}>
+                    {categoryLabel(x)}
+                  </option>
+                ))}
+              </select>
+              <small>
+                Drafts use illustrative images. Verify the photo, compatibility,
+                price and stock before publishing.
+              </small>
+            </div>
+            {products
+              .filter((p) => (!category || p.category === category) && match(p))
+              .map((p) => (
+                <div className="line" key={p.id}>
+                  <img src={p.photo} loading="lazy" alt={p.name} />
+                  <div>
+                    {p.name} · Stock: {p.stock ?? "Not set"}
+                    <small>
+                      {p.condition} ·{" "}
+                      {p.price ? money(p.price) : "Price required"} ·{" "}
+                      {p.published ? "Published" : "Hidden"}
+                    </small>
+                  </div>
+                  <button onClick={() => D(p)}>Edit</button>
+                  <button
+                    disabled={busy || !p.price}
+                    onClick={() =>
+                      save(
+                        db
+                          .from("ik_products")
+                          .update({ published: !p.published })
+                          .eq("id", p.id),
+                        "Visibility updated",
+                      )
+                    }
+                  >
+                    {p.published ? "Hide" : "Publish"}
+                  </button>
+                  <button
+                    className="danger"
+                    disabled={busy}
+                    onClick={() =>
+                      confirm("Delete " + p.name + "?") &&
+                      save(
+                        db.from("ik_products").delete().eq("id", p.id),
+                        "Product removed",
+                      )
+                    }
+                  >
+                    Delete
+                  </button>
                 </div>
-                <button onClick={() => D(p)}>Edit</button>
-                <button
-                  disabled={busy}
-                  onClick={() =>
-                    save(
-                      db
-                        .from("ik_products")
-                        .update({ published: !p.published })
-                        .eq("id", p.id),
-                      "Visibility updated",
-                    )
-                  }
-                >
-                  {p.published ? "Hide" : "Publish"}
-                </button>
-                <button
-                  className="danger"
-                  disabled={busy}
-                  onClick={() =>
-                    confirm("Delete " + p.name + "?") &&
-                    save(
-                      db.from("ik_products").delete().eq("id", p.id),
-                      "Product removed",
-                    )
-                  }
-                >
-                  Delete
-                </button>
-              </div>
-            ))}
+              ))}
           </div>
         )}
         {tab === 2 && <div className="box">{orderList(shown)}</div>}

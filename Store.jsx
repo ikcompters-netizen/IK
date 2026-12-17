@@ -1,3 +1,4 @@
+import { categoryLabel } from "./catalog.mjs";
 import { accessory } from "./catalog.mjs";
 import { productPath } from "./product";
 import React, { useState } from "react";
@@ -49,7 +50,7 @@ export function Page({ p, add, money, shop, children, related }) {
           </div>
           <div>
             <small>
-              {p.condition}　/　{p.category}
+              {p.condition}　/　{categoryLabel(p.category)}
             </small>
             <h1>{p.name}</h1>
             <p>{p.spec}</p>
@@ -123,7 +124,9 @@ export function Page({ p, add, money, shop, children, related }) {
                       onChange={(e) => setMemory(e.target.value)}
                     >
                       {["8GB", "16GB", "32GB", "64GB"].map((x) => (
-                        <option key={x}>{x}</option>
+                        <option value={x} key={x}>
+                          {categoryLabel(x)}
+                        </option>
                       ))}
                     </select>
                   </label>
@@ -134,7 +137,9 @@ export function Page({ p, add, money, shop, children, related }) {
                       onChange={(e) => setStorage(e.target.value)}
                     >
                       {["256GB", "512GB", "1TB", "2TB"].map((x) => (
-                        <option key={x}>{x}</option>
+                        <option value={x} key={x}>
+                          {categoryLabel(x)}
+                        </option>
                       ))}
                     </select>
                   </label>
