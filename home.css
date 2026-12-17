@@ -465,4 +465,127 @@ footer.storeEnd {
     padding: 28px 0;
   }
 }
-footer.storeEnd button{position:static;width:auto;height:auto;background:none;border-radius:0;padding:0;white-space:nowrap}
+footer.storeEnd button {
+  position: static;
+  width: auto;
+  height: auto;
+  background: none;
+  border-radius: 0;
+  padding: 0;
+  white-space: nowrap;
+}
+.showcase .slidePhoto {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #e1edff;
+}
+.slidePhoto img {
+  animation: reveal 0.6s ease-out;
+}
+.showcase .slidePhoto img[src="/game.jpg"] {
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+.slideButtons,
+.slideDots {
+  position: absolute;
+  display: flex;
+  gap: 6px;
+  right: 16px;
+  bottom: 18px;
+}
+.slideButtons button,
+.slideDots {
+  background: #081933dc;
+  color: white;
+  border-radius: 30px;
+  padding: 9px;
+}
+.slideDots {
+  top: 16px;
+  bottom: auto;
+  padding: 8px 12px;
+}
+.slideDots button {
+  background: #ffffff88;
+  width: 9px;
+  height: 9px;
+  border-radius: 6px;
+}
+.slideDots button[aria-pressed="true"] {
+  background: white;
+  width: 24px;
+}
+.reviewsBand {
+  margin-top: 46px;
+}
+.reviewsBand header h2 {
+  margin: 0;
+}
+.rail {
+  overflow: hidden;
+  margin: 18px 0;
+}
+.ticker,
+.ticker > div {
+  display: flex;
+  width: max-content;
+}
+.ticker {
+  animation: moveReviews 40s linear infinite;
+}
+.rail:hover .ticker,
+.rail:focus .ticker {
+  animation-play-state: paused;
+}
+.ticker article {
+  width: min(330px, 75vw);
+  margin-right: 18px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.ticker article strong {
+  color: #dc8700;
+  letter-spacing: 3px;
+}
+.ticker p {
+  font-weight: 400;
+}
+.reviewsBand > button {
+  color: #1254b4;
+}
+@keyframes moveReviews {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0.45;
+  }
+}
+@media (max-width: 650px) {
+  .showcase figcaption {
+    left: 8px;
+    bottom: 10px;
+    padding: 7px;
+    font-size: 12px;
+  }
+  .slideButtons {
+    bottom: 10px;
+    right: 8px;
+  }
+  .slideButtons button {
+    padding: 5px;
+  }
+  .slideButtons svg {
+    width: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slidePhoto img {
+    animation: none;
+  }
+}

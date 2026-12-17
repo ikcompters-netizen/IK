@@ -1,5 +1,9 @@
 import React, { useState, useEffect } from "react";
 import {
+  ChevronLeft,
+  ChevronRight,
+  Pause,
+  Play,
   MapPin,
   ArrowRight,
   MessageCircle,
@@ -47,15 +51,7 @@ export function Welcome({ products, shop, live }) {
             </a>
           </div>
         </div>
-        <figure>
-          <img
-            src="/counter.jpg"
-            alt="Open Dell business laptop on a wooden counter"
-          />
-          <figcaption>
-            {products.length} {live ? "laptops listed" : "preview models"}
-          </figcaption>
-        </figure>
+        <Slides products={products} shop={shop} live={live} />
       </section>
       <section className="trust">
         {[
@@ -218,20 +214,7 @@ export function More({ products, money, code, shop, db }) {
           </a>
         )}
       </div>
-      <h2>Customer reviews</h2>
-      {reviews.length ? (
-        reviews.map((r) => (
-          <article key={r.id}>
-            {"★".repeat(r.rating)} · {r.reviewer}
-            <p>{r.body}</p>
-          </article>
-        ))
-      ) : (
-        <p>
-          No published reviews yet. Share your experience on a laptop’s product
-          page.
-        </p>
-      )}
+      <ReviewStrip reviews={reviews} shop={shop} />{" "}
       <h2>Buying a laptop from IK Computers</h2>
       {[
         [
@@ -341,5 +324,137 @@ export function StoreFooter({ shop, support }) {
         </button>
       </section>
     </footer>
+  );
+}
+function Slides({ products, live, shop }) {
+  const slides = [
+    [
+      "counter.jpg",
+      `${products.length} ${live ? "laptops listed" : "preview models"}`,
+      "All Laptops",
+    ],
+    ["hero.jpg", "Explore MacBooks", "Apple"],
+    ["game.jpg", "Gaming laptops", "Gaming"],
+  ];
+  const [index, set] = useState(0),
+    [paused, pause] = useState(
+      () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+    ),
+    [hover, H] = useState(false);
+  useEffect(() => {
+    if (paused || hover) return;
+    const timer = setInterval(() => set((i) => (i + 1) % 3), 5500);
+    return () => clearInterval(timer);
+  }, [paused, hover]);
+  const [file, label, category] = slides[index];
+  return (
+    <figure
+      className="showcase"
+      aria-label="Laptop collections"
+      onMouseEnter={() => H(true)}
+      onMouseLeave={() => H(false)}
+    >
+      <button className="slidePhoto" onClick={() => shop(category)}>
+        <img key={file} src={"/" + file} alt={category} />
+      </button>
+      <figcaption>
+        <button onClick={() => shop(category)}>
+          {label}
+          <ArrowRight />
+        </button>
+      </figcaption>
+      <div className="slideButtons">
+        <button
+          aria-label="Previous slide"
+          onClick={() => set((index + 2) % 3)}
+        >
+          <ChevronLeft />
+        </button>
+        <button
+          aria-label={paused ? "Play slides" : "Pause slides"}
+          onClick={() => pause(!paused)}
+        >
+          {paused ? <Play /> : <Pause />}
+        </button>
+        <button aria-label="Next slide" onClick={() => set((index + 1) % 3)}>
+          <ChevronRight />
+        </button>
+      </div>
+      <div className="slideDots">
+        {slides.map(([name, , group], i) => (
+          <button
+            key={name}
+            aria-label={"Show " + group}
+            aria-pressed={i === index}
+            onClick={() => set(i)}
+          />
+        ))}
+      </div>
+    </figure>
+  );
+}
+function ReviewStrip({ reviews, shop }) {
+  const [paused, P] = useState(
+    () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  const rows = reviews.length
+    ? reviews
+    : [
+        "The keyboard feels comfortable for long study sessions.",
+        "The extra RAM helps when I have several apps open.",
+        "A lightweight laptop that fits in my everyday bag.",
+        "The screen is bright and easy to read.",
+      ].map((body, i) => ({
+        body,
+        rating: i % 2 ? 4 : 5,
+        reviewer: "Sample review",
+      }));
+  const cards = Array.from(
+    { length: Math.ceil(4 / rows.length) },
+    () => rows,
+  ).flat();
+  return (
+    <div className="reviewsBand">
+      <header>
+        <h2>Customer reviews</h2>
+        <button onClick={() => P(!paused)}>
+          {paused ? <Play /> : <Pause />}
+          {paused ? "Play" : "Pause"}
+        </button>
+      </header>
+      {!reviews.length && (
+        <p>
+          Preview only · Sample reviews will be replaced by approved customer
+          feedback.
+        </p>
+      )}
+      <div className="rail" tabIndex={0}>
+        <div
+          className="ticker"
+          style={{
+            animationDuration: cards.length * 9 + "s",
+            animationPlayState: paused ? "paused" : undefined,
+          }}
+        >
+          {[0, 1].map((copy) => (
+            <div key={copy} aria-hidden={!!copy}>
+              {cards.map((r, i) => (
+                <article key={i} aria-hidden={i >= rows.length}>
+                  <strong aria-label={r.rating + " out of 5"}>
+                    {"★".repeat(r.rating)}
+                    {"☆".repeat(5 - r.rating)}
+                  </strong>
+                  <p>{r.body}</p>
+                  {r.reviewer}
+                </article>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+      <button onClick={() => shop("All Laptops")}>
+        Choose a laptop to review <ArrowRight />
+      </button>
+    </div>
   );
 }

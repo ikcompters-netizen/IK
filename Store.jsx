@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { ArrowRight, ShoppingCart, MessageCircle } from "lucide-react";
 import "./store.css";
 export const demo = [
@@ -90,36 +90,19 @@ export function Page({ p, add, money, shop, children, live }) {
     [copied, setCopied] = useState(""),
     [custom, C] = useState("");
   const item = variants(p).find((v) => v.ram === ram);
-  useEffect(() => {
-    if (p.model_url) import("@google/model-viewer");
-  }, [p.model_url]);
   return (
     <main>
       <section>
         <button onClick={() => shop()}>← Back to catalogue</button>
         <div className="details">
           <div className="gallery">
-            {image === "3d" ? (
-              !p.model_url ? (
-                children[0]
-              ) : (
-                <model-viewer
-                  src={p.model_url}
-                  camera-controls=""
-                  auto-rotate=""
-                  alt={p.name}
-                />
-              )
-            ) : (
-              <img src={image} alt={p.name} />
-            )}
+            <img src={image} alt={p.name} />
             <header>
               {[p.photo, p.rear].filter(Boolean).map((url) => (
                 <button key={url} onClick={() => I(url)}>
                   <img src={url} />
                 </button>
               ))}
-              <button onClick={() => I("3d")}>3D view</button>
             </header>
           </div>
           <div>
@@ -242,7 +225,7 @@ export function Page({ p, add, money, shop, children, live }) {
             ),
           )}
         </div>
-        <div className="feedback">{children[1]}</div>
+        <div className="feedback">{children}</div>
       </section>
     </main>
   );
