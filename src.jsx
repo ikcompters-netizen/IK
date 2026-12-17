@@ -1,3 +1,4 @@
+import { demo, variants, Page, Banner } from "./Store";
 import { Intro, Viewer, Contact, Reviews } from "./Experience";
 import React, { useState as state, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -37,46 +38,27 @@ const db = createClient(
   brands = ["HP", "Dell", "Lenovo", "Apple", "ASUS", "Acer", "MSI"],
   cats = ["Business", "Gaming", "Student"],
   money = (n) => "Rs. " + n.toLocaleString("en-US");
-const demo = [
-  "HP EliteBook 840 G8",
-  "Dell G15 5530",
-  "Apple MacBook Air M3",
-  "Lenovo ThinkPad T14",
-  "ASUS TUF F15",
-  "Acer Aspire 5",
-  "MSI Katana 15",
-].map((name, id) => ({
-  name,
-  id,
-  price: [94500, 259000, 315000, 110000, 242000, 149000, 320000][id],
-  condition: id % 3 ? "New" : "Used",
-  spec:
-    [
-      "Core i5 11th Gen",
-      "Core i7 • RTX 4050",
-      "M3 • 13.6 inch",
-      "Ryzen 5 Pro",
-      "Core i7 • RTX 3050",
-      "Core i5 13th Gen",
-      "Core i7 • RTX 4060",
-    ][id] + " • 16GB RAM • 512GB SSD",
-  photo:
-    ["business", "game", "mac", "business", "game", "business", "game"][id] +
-    ".jpg",
-  category: cats[[0, 1, 2, 0, 1, 2, 1][id]],
-}));
 function App() {
   const [data, D] = state(null),
     [modal, M] = state(location.pathname == "/admin" ? "Admin" : ""),
     [filter, F] = state(""),
     [query, Q] = state(""),
-    [slide, S] = state(0),
+    [route, routeTo] = state(location.hash),
     [cart, C] = state(JSON.parse(localStorage.cart || "{}")),
     [wish, W] = state(JSON.parse(localStorage.wish || "[]")),
     [admin, A] = state(false),
     [orders, O] = state([]),
     [sort, T] = state(0),
     [busy, B] = state(false);
+  useEffect(() => {
+    const sync = () => {
+      routeTo(location.hash);
+      M("");
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
   async function load() {
     let { data } = await db.from("ik_products").select().order("id");
     D(data);
@@ -99,8 +81,9 @@ function App() {
   }, [cart, wish]);
   const live = data?.length,
     products = live ? data : demo,
-    key = (p) => (live ? "p" : "d") + p.id,
-    bag = products.filter((p) => cart[key(p)]),
+    key = (p) => (live ? "p" : "d") + p.id + (p.ram ? "-" + p.ram : ""),
+    current = products.find((p) => route === "#/laptop/" + key(p)),
+    bag = products.flatMap(variants).filter((p) => cart[key(p)]),
     total = bag.reduce((n, p) => n + p.price * cart[key(p)], 0),
     change = (p, n) => C({ ...cart, [key(p)]: (cart[key(p)] || 0) + n }),
     like = (p) =>
@@ -113,7 +96,13 @@ function App() {
     Q(q);
     F(f);
     M("");
-    document.querySelector("main").scrollIntoView({ behavior: "smooth" });
+    if (route) {
+      history.pushState(null, "", "/");
+      routeTo("");
+    }
+    requestAnimationFrame(() =>
+      document.querySelector("main").scrollIntoView({ behavior: "smooth" }),
+    );
   }
   let list = products.filter(
     (p) =>
@@ -148,7 +137,11 @@ function App() {
     >
       {fields.map((k) => (
         <label key={k}>
-          {k}
+          {{
+            price: "8/256 price",
+            price16: "16/256 price",
+            model_url: "3D model URL (.glb)",
+          }[k] || k}
           {["category", "condition"].includes(k) ? (
             <select name={k} defaultValue={obj[k]}>
               {(k == "category" ? cats : ["New", "Used"]).map((x) => (
@@ -157,7 +150,7 @@ function App() {
             </select>
           ) : (
             <input
-              required={k !== "rear"}
+              required={!["rear", "model_url"].includes(k)}
               name={k}
               minLength={k == "phone" ? 10 : 1}
               maxLength={k == "phone" ? 20 : 500}
@@ -171,8 +164,12 @@ function App() {
               defaultValue={obj[k]}
               min="1"
               type={
-                { email: "email", password: "password", price: "number" }[k] ||
-                "text"
+                {
+                  email: "email",
+                  password: "password",
+                  price16: "number",
+                  price: "number",
+                }[k] || "text"
               }
             />
           )}
@@ -182,24 +179,6 @@ function App() {
         {label}
       </button>
     </form>
-  );
-  const detail = (p) => (
-    <>
-      <Viewer model={p} />
-      <h2>{p.name}</h2>
-      {p.condition} · {p.spec}
-      <h3>{money(p.price)}</h3>
-      <button
-        className="blue"
-        onClick={() => {
-          change(p, 1);
-          M("Cart");
-        }}
-      >
-        Add to cart <ShoppingCart />
-      </button>
-      <Reviews db={db} product={key(p)} />
-    </>
   );
   return (
     <>
@@ -267,83 +246,109 @@ function App() {
           </button>
         </section>
       </nav>
-      <Intro shop={shop} />
-      <section className="brands">
-        {brands.map((x, i) => (
-          <button key={x} aria-label={x} onClick={() => shop(x)}>
-            <svg viewBox="0 0 24 24" height={[42, 47, 85, 37, 82, 75, 68][i]}>
-              <path
-                d={
-                  [siHp, siDell, siLenovo, siApple, siAsus, siAcer, siMsi][i]
-                    .path
-                }
-              />
-            </svg>
-          </button>
-        ))}
-      </section>
-      <main>
-        <section>
-          <header>
-            <h2>{query ? "Search results" : filter || "Featured Laptops"}</h2>
-            {filter || query ? (
-              <>
-                <select onChange={(e) => T(+e.target.value)} value={sort}>
-                  <option value="0">Featured</option>
-                  <option value="1">Lowest price</option>
-                  <option value="-1">Highest price</option>
-                </select>
-                <button onClick={() => shop()}>Reset</button>
-              </>
-            ) : (
-              <button onClick={() => shop("All Laptops")}>
-                View All <ArrowRight />
-              </button>
-            )}
-          </header>
-          <div className="grid">
-            {list.map((p) => (
-              <article key={p.id}>
-                <button className="heart" onClick={() => like(p)}>
-                  <Heart fill={wish.includes(key(p)) ? "red" : "none"} />
-                </button>
-                <em className={p.condition}>{p.condition}</em>
-                <button className="product" onClick={() => M(p)}>
-                  <img
-                    style={{ filter: p.id === 3 ? "hue-rotate(100deg)" : "" }}
-                    src={p.photo}
+      {current ? (
+        <Page
+          key={key(current)}
+          live={live}
+          p={current}
+          money={money}
+          shop={shop}
+          add={(item) => {
+            change(item, 1);
+            M("Cart");
+          }}
+        >
+          <Viewer model={current} />
+          <Reviews db={db} product={key(current)} />
+        </Page>
+      ) : (
+        <>
+          <Banner shop={shop} />
+          <section className="brands">
+            {brands.map((x, i) => (
+              <button key={x} aria-label={x} onClick={() => shop(x)}>
+                <svg
+                  viewBox="0 0 24 24"
+                  height={[42, 47, 85, 37, 82, 75, 68][i]}
+                >
+                  <path
+                    d={
+                      [siHp, siDell, siLenovo, siApple, siAsus, siAcer, siMsi][
+                        i
+                      ].path
+                    }
                   />
-                  <img className="rear" src={p.rear || "/rear.jpg"} />
-                  <h3>{p.name}</h3>
-                  {p.spec}
-                </button>
-                <header>
-                  <strong>{money(p.price)}</strong>
-                  <button
-                    onClick={() => {
-                      change(p, 1);
-                      M("Cart");
-                    }}
-                  >
-                    <ShoppingCart />
-                  </button>
-                </header>
-              </article>
+                </svg>
+              </button>
             ))}
-          </div>
-          {!list.length && (
-            <p>
-              No matching laptops.{" "}
-              <button onClick={() => shop()}>Browse all</button>
-            </p>
-          )}
-          {!live && <p>Preview catalogue · Sample pricing and images</p>}
-          <header>
-            <Contact />
-            <button onClick={() => M("Admin")}>Admin panel</button>
-          </header>
-        </section>
-      </main>
+          </section>
+          <main>
+            <section>
+              <header>
+                <h2>
+                  {query ? "Search results" : filter || "Featured Laptops"}
+                </h2>
+                {filter || query ? (
+                  <>
+                    <select onChange={(e) => T(+e.target.value)} value={sort}>
+                      <option value="0">Featured</option>
+                      <option value="1">Lowest price</option>
+                      <option value="-1">Highest price</option>
+                    </select>
+                    <button onClick={() => shop()}>Reset</button>
+                  </>
+                ) : (
+                  <button onClick={() => shop("All Laptops")}>
+                    View All <ArrowRight />
+                  </button>
+                )}
+              </header>
+              <div className="grid">
+                {list.map((p) => (
+                  <article key={p.id}>
+                    <button className="heart" onClick={() => like(p)}>
+                      <Heart fill={wish.includes(key(p)) ? "red" : "none"} />
+                    </button>
+                    <em className={p.condition}>{p.condition}</em>
+                    <button
+                      className="product"
+                      onClick={() => (location.hash = "/laptop/" + key(p))}
+                    >
+                      <img alt={p.name} src={p.photo} />
+                      <img className="rear" src={p.rear || p.photo} />
+                      <h3>{p.name}</h3>
+                      {p.spec}
+                      <br />
+                      8GB RAM • 256GB SSD
+                    </button>
+                    <header>
+                      <strong>{money(p.price)}</strong>
+                      <button
+                        onClick={() => {
+                          location.hash = "/laptop/" + key(p);
+                        }}
+                      >
+                        Configure →
+                      </button>
+                    </header>
+                  </article>
+                ))}
+              </div>
+              {!list.length && (
+                <p>
+                  No matching laptops.{" "}
+                  <button onClick={() => shop()}>Browse all</button>
+                </p>
+              )}
+              {!live && <p>Preview catalogue · Sample pricing and images</p>}
+              <header>
+                <Contact />
+                <button onClick={() => M("Admin")}>Admin panel</button>
+              </header>
+            </section>
+          </main>
+        </>
+      )}
       {modal && (
         <div className="overlay" onClick={() => M("")}>
           <div className="panel" onClick={(e) => e.stopPropagation()}>
@@ -371,7 +376,7 @@ function App() {
                 confirmed by phone before dispatch. Payment is due on delivery.
               </p>
             )}
-            {modal.name && detail(modal)}
+
             {modal == "Cart" &&
               (bag.length ? (
                 <>
@@ -508,6 +513,8 @@ function App() {
                   "name",
                   "spec",
                   "price",
+                  "price16",
+                  "model_url",
                   "photo",
                   "rear",
                   "category",

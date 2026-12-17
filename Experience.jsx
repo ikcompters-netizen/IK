@@ -8,7 +8,12 @@ function Machine({ model }) {
       <div className="deck">
         <div className="keys">
           {Array.from({ length: 84 }, (_, i) => (
-            <i key={i} />
+            <i
+              key={i}
+              data-key={
+                "1234567890-=←⌫QWERTYUIOP[]\\|ASDFGHJKL;:↵  ZXCVBNM,....  "[i]
+              }
+            />
           ))}
         </div>
         <div className="pad" />
