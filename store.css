@@ -328,3 +328,65 @@ body article strong {
     font-size: 12px;
   }
 }
+.refine,
+.recent > div,
+.customOptions,
+.productLinks {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+.refine,
+.recent a {
+  background: white;
+  border-radius: 12px;
+  padding: 18px;
+}
+.refine input,
+.refine select,
+.customOptions select {
+  border: 1px solid #d1dbe9;
+  border-radius: 8px;
+  padding: 10px;
+  width: 130px;
+}
+.refine button,
+.productLinks a,
+.productLinks button,
+.recent strong {
+  color: #1254b4;
+  text-decoration: none;
+  font-size: 14px;
+}
+.recent a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: inherit;
+  text-decoration: none;
+  flex: 1;
+  min-width: 225px;
+}
+.recent img {
+  margin: 0;
+  width: 75px;
+  height: 62px;
+}
+.recent strong,
+.customOptions select {
+  display: block;
+  margin-top: 6px;
+}
+.customOptions label,
+.customOptions select {
+  flex: 1;
+  width: 100%;
+}
+.productLinks {
+  justify-content: space-between;
+}
+.recent {
+  margin-bottom: 38px;
+}

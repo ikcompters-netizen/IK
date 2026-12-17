@@ -1,3 +1,4 @@
+import { Welcome, More, matches, StoreFooter } from "./Home";
 import { demo, variants, Page, Banner } from "./Store";
 import { Intro, Viewer, Contact, Reviews } from "./Experience";
 import React, { useState as state, useEffect } from "react";
@@ -7,7 +8,6 @@ import {
   Heart,
   ShoppingCart,
   Search,
-  UserRound,
   ChevronDown,
   ArrowRight,
   ChevronLeft,
@@ -92,7 +92,22 @@ function App() {
           ? wish.filter((x) => x != key(p))
           : [...wish, key(p)],
       );
+  const [limits, L] = state({}),
+    [recent, H] = state(() => JSON.parse(localStorage.ikRecent || "[]"));
+  useEffect(() => {
+    if (current)
+      H((old) =>
+        [key(current), ...old.filter((k) => k !== key(current))].slice(0, 4),
+      );
+  }, [route, live]);
+  useEffect(() => {
+    localStorage.ikRecent = JSON.stringify(recent);
+  }, [recent]);
+  const historyItems = recent
+    .map((k) => products.find((p) => key(p) === k))
+    .filter(Boolean);
   function shop(f = "", q = "") {
+    L({});
     Q(q);
     F(f);
     M("");
@@ -104,14 +119,23 @@ function App() {
       document.querySelector("main").scrollIntoView({ behavior: "smooth" }),
     );
   }
+  const home = !filter && !query;
   let list = products.filter(
     (p) =>
       (!filter ||
         filter == "All Laptops" ||
+        (filter.startsWith("Under Rs.") &&
+          p.price <= parseInt(filter.slice(10)) * 1000) ||
         [p.category, p.condition].includes(filter) ||
         p.name.toLowerCase().startsWith(filter.toLowerCase()) ||
         (filter == "Wishlist" && wish.includes(key(p))) ||
         (filter == "Budget" && p.price <= 150000)) &&
+      (home ||
+        ((!limits.Brand || p.name.split(" ")[0] === limits.Brand) &&
+          (!limits.Condition || p.condition === limits.Condition) &&
+          (!limits.Use || p.category === limits.Use) &&
+          (!limits.max || p.price <= +limits.max) &&
+          (!limits.min || p.price >= +limits.min))) &&
       (p.name + " " + p.spec).toLowerCase().includes(query.toLowerCase()),
   );
   if (sort) list.sort((a, b) => sort * (a.price - b.price));
@@ -215,9 +239,6 @@ function App() {
             <Search />
           </button>
         </form>
-        <button title="Admin login" onClick={() => M("Admin")}>
-          <UserRound />
-        </button>
         <button aria-label="Wishlist" onClick={() => shop("Wishlist")}>
           <Heart />
           {wish.length || ""}
@@ -230,7 +251,7 @@ function App() {
       </section>
       <nav>
         <section>
-          <button onClick={() => shop()}>
+          <button onClick={() => shop("All Laptops")}>
             <Menu /> All Laptops
           </button>
           <button onClick={() => M("Brands")}>
@@ -263,7 +284,7 @@ function App() {
         </Page>
       ) : (
         <>
-          <Banner shop={shop} />
+          {home && <Welcome products={products} live={live} shop={shop} />}
           <section className="brands">
             {brands.map((x, i) => (
               <button key={x} aria-label={x} onClick={() => shop(x)}>
@@ -284,71 +305,175 @@ function App() {
           </section>
           <main>
             <section>
-              <header>
-                <h2>
-                  {query ? "Search results" : filter || "Featured Laptops"}
-                </h2>
-                {filter || query ? (
-                  <>
-                    <select onChange={(e) => T(+e.target.value)} value={sort}>
-                      <option value="0">Featured</option>
-                      <option value="1">Lowest price</option>
-                      <option value="-1">Highest price</option>
-                    </select>
-                    <button onClick={() => shop()}>Reset</button>
-                  </>
-                ) : (
-                  <button onClick={() => shop("All Laptops")}>
-                    View All <ArrowRight />
-                  </button>
-                )}
-              </header>
-              <div className="grid">
-                {list.map((p) => (
-                  <article key={p.id}>
-                    <button className="heart" onClick={() => like(p)}>
-                      <Heart fill={wish.includes(key(p)) ? "red" : "none"} />
-                    </button>
-                    <em className={p.condition}>{p.condition}</em>
-                    <button
-                      className="product"
-                      onClick={() => (location.hash = "/laptop/" + key(p))}
-                    >
-                      <img alt={p.name} src={p.photo} />
-                      <img className="rear" src={p.rear || p.photo} />
-                      <h3>{p.name}</h3>
-                      {p.spec}
-                      <br />
-                      8GB RAM • 256GB SSD
-                    </button>
-                    <header>
-                      <strong>{money(p.price)}</strong>
-                      <button
-                        onClick={() => {
-                          location.hash = "/laptop/" + key(p);
-                        }}
-                      >
-                        Configure →
-                      </button>
-                    </header>
-                  </article>
-                ))}
-              </div>
-              {!list.length && (
-                <p>
-                  No matching laptops.{" "}
-                  <button onClick={() => shop()}>Browse all</button>
+              {!live && (
+                <p className="sample">
+                  Preview catalogue · Sample prices and product photos
                 </p>
               )}
-              {!live && <p>Preview catalogue · Sample pricing and images</p>}
-              <header>
-                <Contact />
-                <button onClick={() => M("Admin")}>Admin panel</button>
-              </header>
+              {!home && (
+                <div className="refine">
+                  <strong>{list.length} matches</strong>
+                  {Object.entries({
+                    Brand: [
+                      ...new Set(products.map((p) => p.name.split(" ")[0])),
+                    ],
+                    Condition: ["New", "Used"],
+                    Use: cats,
+                  }).map(([label, options]) => (
+                    <select
+                      key={label}
+                      aria-label={label}
+                      value={limits[label] || ""}
+                      onChange={(e) =>
+                        L({ ...limits, [label]: e.target.value })
+                      }
+                    >
+                      <option value="">{label}</option>
+                      {options.map((x) => (
+                        <option key={x}>{x}</option>
+                      ))}
+                    </select>
+                  ))}
+                  {["min", "max"].map((k) => (
+                    <input
+                      key={k}
+                      type="number"
+                      min="0"
+                      placeholder={k + " Rs."}
+                      value={limits[k] || ""}
+                      onChange={(e) => L({ ...limits, [k]: e.target.value })}
+                    />
+                  ))}
+                  <button onClick={() => L({})}>Clear filters</button>
+                </div>
+              )}
+              {home && historyItems.length > 0 && (
+                <div className="recent">
+                  <header>
+                    <h2>Recently viewed</h2>
+                    <button onClick={() => H([])}>Clear history</button>
+                  </header>
+                  <div>
+                    {historyItems.map((p) => (
+                      <a key={p.id} href={"#/laptop/" + key(p)}>
+                        <img src={p.photo} />
+                        <div>
+                          {p.name}
+                          <strong>{money(p.price)}</strong>
+                        </div>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {(home ? ["Latest arrivals", "Used", "New", "Gaming"] : [""]).map(
+                (group) => {
+                  const items = !home
+                    ? list
+                    : group === "Latest arrivals"
+                      ? [...list].reverse().slice(0, 4)
+                      : list.filter((p) => matches(p, group)).slice(0, 4);
+                  if (home && !items.length) return null;
+                  return (
+                    <div key={group} className="collection">
+                      <header>
+                        <h2>
+                          {home
+                            ? group +
+                              (group === "Latest arrivals" ? "" : " laptops")
+                            : query
+                              ? "Search results"
+                              : filter}
+                        </h2>
+                        {home ? (
+                          <button
+                            onClick={() =>
+                              shop(
+                                group === "Latest arrivals"
+                                  ? "All Laptops"
+                                  : group,
+                              )
+                            }
+                          >
+                            View all <ArrowRight />
+                          </button>
+                        ) : (
+                          <>
+                            {" "}
+                            <select
+                              onChange={(e) => T(+e.target.value)}
+                              value={sort}
+                            >
+                              <option value="0">Featured</option>
+                              <option value="1">Lowest price</option>
+                              <option value="-1">Highest price</option>
+                            </select>
+                            <button onClick={() => shop()}>Reset</button>
+                          </>
+                        )}
+                      </header>{" "}
+                      <div className="grid">
+                        {items.map((p) => (
+                          <article key={p.id}>
+                            <button className="heart" onClick={() => like(p)}>
+                              <Heart
+                                fill={wish.includes(key(p)) ? "red" : "none"}
+                              />
+                            </button>
+                            <em className={p.condition}>{p.condition}</em>
+                            <button
+                              className="product"
+                              onClick={() =>
+                                (location.hash = "/laptop/" + key(p))
+                              }
+                            >
+                              <img alt={p.name} src={p.photo} />
+                              <img className="rear" src={p.rear || p.photo} />
+                              <h3>{p.name}</h3>
+                              {p.spec}
+                              <br />
+                              8GB RAM • 256GB SSD
+                            </button>
+                            <header>
+                              <strong>{money(p.price)}</strong>
+                              <button
+                                onClick={() => {
+                                  location.hash = "/laptop/" + key(p);
+                                }}
+                              >
+                                Configure →
+                              </button>
+                            </header>
+                          </article>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                },
+              )}
+              {!list.length && (
+                <p>
+                  No matches.{" "}
+                  <a href="https://wa.me/923459494129">Ask us on WhatsApp</a> or{" "}
+                  <button onClick={() => shop("All Laptops")}>
+                    Browse all
+                  </button>
+                </p>
+              )}
+              {home && (
+                <More
+                  products={products}
+                  code={key}
+                  money={money}
+                  shop={shop}
+                  db={db}
+                />
+              )}
             </section>
           </main>
         </>
       )}
+      <StoreFooter shop={shop} support={() => M("Support")} />
       {modal && (
         <div className="overlay" onClick={() => M("")}>
           <div className="panel" onClick={(e) => e.stopPropagation()}>
@@ -435,6 +560,54 @@ function App() {
                   >
                     Sign out
                   </button>
+                  <details>
+                    <summary
+                      style={{
+                        position: "static",
+                        cursor: "pointer",
+                        margin: "16px 0",
+                      }}
+                    >
+                      Change admin password
+                    </summary>
+                    <form
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        const form = e.currentTarget;
+                        const { password, confirm } = Object.fromEntries(
+                          new FormData(form),
+                        );
+                        if (password !== confirm)
+                          return alert("Passwords do not match");
+                        const { error } = await db.auth.updateUser({
+                          password,
+                        });
+                        if (error) return alert(error.message);
+                        form.reset();
+                        alert(
+                          "Password updated. Save your new password securely.",
+                        );
+                      }}
+                    >
+                      <input
+                        type="password"
+                        name="password"
+                        required
+                        minLength={16}
+                        maxLength={72}
+                        autoComplete="new-password"
+                        placeholder="New password (16+ characters)"
+                      />
+                      <input
+                        type="password"
+                        name="confirm"
+                        required
+                        autoComplete="new-password"
+                        placeholder="Confirm password"
+                      />
+                      <button>Update password</button>
+                    </form>
+                  </details>
                   <button className="blue" onClick={() => M({ edit: {} })}>
                     Add laptop
                   </button>
