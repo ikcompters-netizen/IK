@@ -392,6 +392,15 @@ export default function Checkout({
                 Delivery charges and availability will be confirmed by phone
                 before dispatch.
               </p>
+              <p>
+                <a
+                  href="/return-policy.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Read our returns &amp; exchanges policy ↗
+                </a>
+              </p>
               {error && <p role="alert">{error}</p>}
               <button className="blue">
                 {busy ? "Placing order…" : "Place order"}

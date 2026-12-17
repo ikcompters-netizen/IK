@@ -335,6 +335,7 @@ export function StoreFooter({ shop, support }) {
       </section>
       <section className="endBar">
         © {new Date().getFullYear()} IK Computers. All rights reserved.
+        <a href="/return-policy.html">Returns &amp; exchanges</a>
         <button onClick={support}>Delivery & support</button>
         <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
           Back to top ↑

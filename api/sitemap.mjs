@@ -1,6 +1,6 @@
 import { catalogURL, publishableKey, productPath } from "../catalog.mjs";
 export default async function sitemap(req, res) {
-  const paths = ["/"];
+  const paths = ["/", "/return-policy.html"];
   try {
     for (let offset = 0; ; offset += 500) {
       const response = await fetch(
