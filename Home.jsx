@@ -22,14 +22,35 @@ const groups = ["Used", "New", "Gaming", "Business", "Student", "Apple"];
 export const matches = (p, g) =>
   [p.category, p.condition].includes(g) ||
   p.name.toLowerCase().startsWith(g.toLowerCase());
+const locations = [
+  ["Hafeez Center", "9-A, 2nd Floor, Hafeez Center, Lahore"],
+  ["Shadman Market", "G-11 Fareed Plaza, Shadman Market, Lahore"],
+];
+const mapsLink = (address) =>
+  "https://www.google.com/maps/search/?api=1&query=" +
+  encodeURIComponent(address);
 export function Welcome({ products, shop }) {
   return (
     <div className="welcome">
       <section className="landing">
         <div>
-          <label>
-            <MapPin /> Hafeez Center & Shadman Market, Lahore
-          </label>
+          <div className="shopLocations">
+            {locations.map(([name, address], i) => (
+              <React.Fragment key={name}>
+                {i === 1 && " & "}
+                <a
+                  href={mapsLink(address)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Open ${name} in Google Maps`}
+                >
+                  {i === 0 && <MapPin />}
+                  {name}
+                  {i === 1 && ", Lahore"}
+                </a>
+              </React.Fragment>
+            ))}
+          </div>
           <h1>
             New & used laptops.
             <br />
@@ -293,24 +314,14 @@ export function StoreFooter({ shop, support }) {
             </button>
           ))}
         </div>
-        {[
-          ["Hafeez Center", "9-A, 2nd Floor, Hafeez Center, Lahore"],
-          ["Shadman Market", "G-11 Fareed Plaza, Shadman Market, Lahore"],
-        ].map(([name, address]) => (
+        {locations.map(([name, address]) => (
           <div key={name}>
             <h3>
               <MapPin />
               {name}
             </h3>
             <p>{address}</p>
-            <a
-              href={
-                "https://www.google.com/maps/search/?api=1&query=" +
-                encodeURIComponent(address)
-              }
-              target="_blank"
-              rel="noreferrer"
-            >
+            <a href={mapsLink(address)} target="_blank" rel="noreferrer">
               Get directions <ArrowUpRight />
             </a>
           </div>
