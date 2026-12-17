@@ -97,7 +97,7 @@ function App() {
   const products = data || [],
     key = (p) => "p" + p.id + (p.ram ? "-" + p.ram : ""),
     current = products.find((p) => route === "#/laptop/" + key(p)),
-    bag = products.flatMap(variants).filter((p) => cart[key(p)]),
+    bag = products.flatMap(variants).filter((p) => p.price > 0 && cart[key(p)]),
     total = bag.reduce((n, p) => n + p.price * cart[key(p)], 0),
     change = (p, n) => C({ ...cart, [key(p)]: (cart[key(p)] || 0) + n }),
     like = (p) =>
@@ -220,7 +220,7 @@ function App() {
                   }}
                 >
                   <img src={p.photo} />
-                  {p.name} · {money(p.price)}
+                  {p.name} · {p.price ? money(p.price) : "Ask for price"}
                 </button>
               ))}
             </div>
@@ -388,7 +388,9 @@ function App() {
                         <img src={p.photo} />
                         <div>
                           {p.name}
-                          <strong>{money(p.price)}</strong>
+                          <strong>
+                            {p.price ? money(p.price) : "Ask for price"}
+                          </strong>
                         </div>
                       </a>
                     ))}
@@ -466,11 +468,13 @@ function App() {
                               <img className="rear" alt="" src={p.rear} />
                             )}
                             <h3>{p.name}</h3>
-                            {p.stock === 0
-                              ? "Sold out"
-                              : p.stock > 0
-                                ? `${p.stock} in stock`
-                                : "Check stock"}
+                            {!p.price
+                              ? "Availability on request"
+                              : p.stock === 0
+                                ? "Sold out"
+                                : p.stock > 0
+                                  ? `${p.stock} in stock`
+                                  : "Check stock"}
                             <br />
                             {p.spec}
                             <br />
@@ -479,7 +483,9 @@ function App() {
                               : "8GB RAM • 256GB SSD"}
                           </a>
                           <header>
-                            <strong>{money(p.price)}</strong>
+                            <strong>
+                              {p.price ? money(p.price) : "Ask for price"}
+                            </strong>
                             <button
                               onClick={() => {
                                 location.href = productPath(p);

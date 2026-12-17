@@ -54,13 +54,15 @@ export function Page({ p, add, money, shop, children, related }) {
             </small>
             <h1>{p.name}</h1>
             <p>{p.spec}</p>
-            <h2>{item ? money(item.price) : "Request a quote"}</h2>
+            <h2>{item?.price ? money(item.price) : "Request a quote"}</h2>
             <p>
-              {p.stock === 0
-                ? "Sold out"
-                : p.stock > 0
-                  ? `${p.stock} available`
-                  : "Confirm stock with the shop"}
+              {!p.price
+                ? "Contact us to confirm availability"
+                : p.stock === 0
+                  ? "Sold out"
+                  : p.stock > 0
+                    ? `${p.stock} available`
+                    : "Confirm stock with the shop"}
             </p>
             {Object.entries(p.details || {}).map(([k, v]) =>
               k === "Video URL" ? (
@@ -100,7 +102,15 @@ export function Page({ p, add, money, shop, children, related }) {
               </>
             )}
             {item ? (
-              p.stock === 0 ? (
+              !p.price ? (
+                <a
+                  className="blue"
+                  href={quote(p.name + " and confirm availability")}
+                >
+                  Ask for price on WhatsApp
+                  <MessageCircle />
+                </a>
+              ) : p.stock === 0 ? (
                 <a href={quote(p.name + " restock date")}>
                   Ask about restocking
                 </a>
@@ -174,7 +184,7 @@ export function Page({ p, add, money, shop, children, related }) {
               >
                 {copied || "Copy product link"}
               </button>
-              {item && (
+              {!!item?.price && (
                 <a
                   href={quote(
                     item.name +

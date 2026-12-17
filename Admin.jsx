@@ -691,7 +691,7 @@ export default function Admin({ db, money }) {
                   </div>
                   <button onClick={() => D(p)}>Edit</button>
                   <button
-                    disabled={busy || !p.price}
+                    disabled={busy || (!p.price && !accessory(p))}
                     onClick={() =>
                       save(
                         db
