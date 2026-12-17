@@ -1,3 +1,4 @@
+import RepairFinder from "./RepairFinder";
 import { categoryLabel } from "./catalog.mjs";
 import { chargerMatch } from "./Chargers";
 import Accessories from "./Accessories";
@@ -308,6 +309,7 @@ function App() {
         </Page>
       ) : (
         <>
+          <RepairFinder products={products} />
           {home && <Welcome products={laptops} shop={shop} />}
           <section className="brands">
             {brands.map((x, i) => (
