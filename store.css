@@ -1,0 +1,330 @@
+body {
+  font-size: 16px;
+}
+body section {
+  width: min(94%, 1540px);
+}
+body nav {
+  background: #104796;
+  color: white;
+}
+body nav button:first-child,
+body nav button:last-child {
+  color: white;
+}
+body nav button:hover {
+  color: #ffdc73;
+}
+body nav section {
+  font-size: 15px;
+  height: 57px;
+}
+.promo {
+  display: grid;
+  grid-template-columns: 2.25fr 1fr;
+  gap: 16px;
+  margin-top: 22px;
+}
+.promo > div,
+.promo > button {
+  border-radius: 12px;
+  overflow: hidden;
+}
+.promo > div {
+  grid-row: span 2;
+  background:
+    linear-gradient(90deg, #041128 6%, transparent 62%),
+    url(/hero.jpg) center/cover;
+  color: white;
+  padding: clamp(44px, 5vw, 92px) 5%;
+}
+.promo h1 {
+  font-size: clamp(35px, 4.1vw, 72px);
+  letter-spacing: -0.045em;
+  margin: 16px 0 0;
+}
+.promo small,
+.details small {
+  font-weight: 750;
+  letter-spacing: 2px;
+  color: #80caff;
+}
+.promo p {
+  font-size: 1.14em;
+  margin: 10px 0 27px;
+}
+.promo > button {
+  background: #e6efff;
+  height: 100%;
+  padding: 6%;
+  text-align: left;
+  justify-content: space-between;
+}
+.promo > button:last-child {
+  background: #fff1da;
+}
+.promo span {
+  display: block;
+  font-size: 13px;
+  color: #415473;
+}
+.promo strong {
+  display: block;
+  font-size: clamp(16px, 1.52vw, 27px);
+  color: #102444;
+  margin: 7px 0 12px;
+}
+.promo img {
+  width: 42%;
+  height: auto;
+  margin: 0;
+  mix-blend-mode: multiply;
+}
+.promo svg {
+  color: #1762db;
+}
+.promo .blue svg {
+  color: white;
+}
+body .brands {
+  height: 109px;
+}
+body main {
+  background: #f1f4f8;
+}
+body main h2 {
+  font-size: 30px;
+}
+body article {
+  border-radius: 9px;
+}
+body .product img {
+  height: clamp(170px, 15vw, 255px);
+  padding: 12px;
+}
+body .product h3 {
+  font-size: 21px;
+  line-height: 1.25;
+}
+body article header {
+  border-top: 1px solid #eee;
+  padding-top: 16px;
+  flex-wrap: wrap;
+}
+body article strong {
+  font-size: 21px;
+}
+.details,
+.upgrades {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4vw;
+  margin: 24px 0 40px;
+}
+.details,
+.upgrades a,
+.feedback {
+  background: white;
+  padding: 3%;
+  border-radius: 12px;
+}
+.details h1 {
+  font-size: clamp(30px, 3vw, 52px);
+  margin: 12px 0;
+}
+.details small,
+.details h2 {
+  color: #1254b4;
+}
+.gallery > img,
+.gallery model-viewer {
+  height: 390px;
+  width: 100%;
+  object-fit: contain;
+}
+.gallery header {
+  justify-content: center;
+  margin-top: 24px;
+}
+.gallery header button,
+.choice,
+.details textarea,
+.feedback input,
+.feedback select {
+  padding: 15px;
+  border: 1px solid #d0d8e5;
+  border-radius: 8px;
+}
+.gallery header img {
+  height: 48px;
+  width: 68px;
+  margin: 0;
+}
+.choice,
+.details textarea {
+  white-space: normal;
+  width: 100%;
+  margin: 10px 0;
+  justify-content: space-between;
+}
+.selected {
+  background: #eff6ff;
+  border-color: #1564f5;
+  color: #155ac3;
+}
+.details .blue,
+.upgrades a,
+.feedback form {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  justify-content: center;
+  text-decoration: none;
+}
+.details .blue {
+  margin-top: 22px;
+  width: 100%;
+}
+.upgrades {
+  gap: 15px;
+}
+.upgrades img {
+  height: 118px;
+  width: 28%;
+  margin: 0;
+}
+.feedback form {
+  flex-wrap: wrap;
+}
+.feedback input {
+  flex: 1;
+  min-width: 140px;
+}
+.feedback button {
+  color: #145bc4;
+}
+.gallery .viewer {
+  height: 390px;
+  --size: min(30vw, 395px);
+}
+.viewer .keys i {
+  background: linear-gradient(#252833, #101218);
+  box-shadow: 0 1px 2px #000;
+}
+.viewer .keys i:after {
+  content: attr(data-key);
+  font: 6px Arial;
+  color: white;
+  width: auto;
+  height: auto;
+  margin: 0;
+  background: none;
+  text-align: center;
+}
+.viewer .deck:before,
+.viewer .deck:after {
+  content: "";
+  position: absolute;
+  top: 12%;
+  left: 1%;
+  width: 3%;
+  height: 46%;
+  background: radial-gradient(#282e36 32%, transparent 40%) 0 0/3px 3px;
+}
+.viewer .deck:after {
+  left: 96%;
+}
+@media (max-width: 1050px) {
+  body .grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .promo {
+    grid-template-columns: 1fr 1fr;
+  }
+  .promo > div {
+    grid-column: span 2;
+  }
+  .promo > button {
+    padding: 12px 6%;
+  }
+  .promo img {
+    height: 90px;
+  }
+}
+@media (max-width: 740px) {
+  body .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .details,
+  .upgrades {
+    grid-template-columns: 100%;
+  }
+  .promo {
+    gap: 8px;
+  }
+  .promo > div {
+    background-position: 58%;
+    padding: 30px 4%;
+  }
+  .promo h1 {
+    font-size: 28px;
+  }
+  .promo small,
+  .promo p {
+    font-size: 10px;
+  }
+  .promo > button {
+    display: block;
+    white-space: normal;
+    position: relative;
+  }
+  .promo img {
+    position: absolute;
+    bottom: 6px;
+    right: 4px;
+    height: 42px;
+    width: 36%;
+  }
+  .promo span {
+    font-size: 11px;
+  }
+  .promo strong {
+    margin-bottom: 24px;
+    font-size: 15px;
+  }
+  body .product img {
+    height: 125px;
+    padding: 6px;
+  }
+  body .product h3,
+  body article strong {
+    font-size: 16px;
+  }
+  body .product {
+    font-size: 13px;
+  }
+  body main h2 {
+    font-size: 22px;
+  }
+  .gallery > img,
+  .gallery model-viewer,
+  .gallery .viewer {
+    height: 260px;
+  }
+  .gallery .viewer {
+    --size: 55vw;
+  }
+  .choice {
+    font-size: 13px;
+  }
+  .gallery header button {
+    padding: 7px;
+  }
+  .details {
+    padding: 14px;
+  }
+  .promo .blue {
+    padding: 9px;
+    font-size: 12px;
+  }
+}
