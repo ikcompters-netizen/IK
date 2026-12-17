@@ -4,7 +4,7 @@ export default async function sitemap(req, res) {
   try {
     for (let offset = 0; ; offset += 500) {
       const response = await fetch(
-        `${catalogURL}/rest/v1/ik_products?select=id,name&published=eq.true&order=id.asc&offset=${offset}&limit=500`,
+        `${catalogURL}/rest/v1/ik_products?select=id,name,category&published=eq.true&order=id.asc&offset=${offset}&limit=500`,
         {
           headers: { apikey: publishableKey },
           signal: AbortSignal.timeout(7000),

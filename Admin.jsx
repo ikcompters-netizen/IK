@@ -1,3 +1,5 @@
+import { ChargerInputs, chargerFields } from "./Chargers";
+import { accessories, accessory } from "./catalog.mjs";
 import { Business, Fulfil, specs } from "./Business";
 import React, { useState, useEffect } from "react";
 import {
@@ -198,8 +200,9 @@ export default function Admin({ db, money }) {
     const form = new FormData(e.target);
     run(async () => {
       const obj = Object.fromEntries(form);
+      if (accessory(obj)) obj.price16 = null;
       obj.details = {};
-      for (const k of specs) {
+      for (const k of [...specs, ...Object.keys(chargerFields)]) {
         if (obj[k]) obj.details[k] = obj[k];
         delete obj[k];
       }
@@ -239,7 +242,7 @@ export default function Admin({ db, money }) {
       );
       D(null);
       await load();
-    }, "Laptop saved");
+    }, "Product saved");
   }
   const orderList = (list) =>
     list.length ? (
@@ -335,7 +338,7 @@ export default function Admin({ db, money }) {
           <div>
             <small>IK COMPUTERS / ADMIN</small>
             <h1>
-              {edit ? (edit.id ? "Edit laptop" : "Add laptop") : tabs[tab]}
+              {edit ? (edit.id ? "Edit product" : "Add product") : tabs[tab]}
             </h1>
           </div>
           <button disabled={busy} onClick={() => run(load, "Data refreshed")}>
@@ -351,7 +354,7 @@ export default function Admin({ db, money }) {
               }}
             >
               <Plus />
-              Add laptop
+              Add product
             </button>
           )}
         </header>
@@ -362,7 +365,7 @@ export default function Admin({ db, money }) {
             <div className="stats">
               {[
                 [
-                  "Published laptops",
+                  "Published products",
                   products.filter((p) => p.published).length,
                   1,
                 ],
@@ -387,7 +390,7 @@ export default function Admin({ db, money }) {
             {!products.length && !busy && (
               <div className="box">
                 <h2>Set up your catalogue</h2>
-                <p>Add and publish a laptop to start receiving orders.</p>
+                <p>Add and publish a product to start receiving orders.</p>
                 <button onClick={() => go(1)}>Manage inventory →</button>
               </div>
             )}
@@ -423,6 +426,27 @@ export default function Admin({ db, money }) {
         )}
         {edit && (
           <form className="box editGrid" onSubmit={editor}>
+            {[
+              ["category", ["Business", "Gaming", "Student", ...accessories]],
+              ["condition", ["New", "Used"]],
+            ].map(([k, options]) => (
+              <label key={k}>
+                {k}
+                <select
+                  onChange={
+                    k === "category"
+                      ? (e) => D({ ...edit, category: e.target.value })
+                      : undefined
+                  }
+                  defaultValue={edit[k]}
+                  name={k}
+                >
+                  {options.map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
+                </select>
+              </label>
+            ))}
             <label>
               Shared stock (all shops)
               <input
@@ -433,7 +457,10 @@ export default function Admin({ db, money }) {
                 defaultValue={edit.stock}
               />
             </label>
-            {specs.map((k) => (
+            {edit.category === "Laptop chargers" && (
+              <ChargerInputs details={edit.details} />
+            )}
+            {(accessory(edit) ? ["Warranty", "Video URL"] : specs).map((k) => (
               <label key={k}>
                 {k}
                 <input
@@ -445,34 +472,31 @@ export default function Admin({ db, money }) {
             ))}
             {[
               ["name", "Brand and model"],
-              ["spec", "Processor, display and other specs"],
-              ["price", "8 GB / 256 GB · PKR"],
+              [
+                "spec",
+                accessory(edit)
+                  ? "Type, compatibility and specifications"
+                  : "Processor, display and other specs",
+              ],
+              [
+                "price",
+                accessory(edit) ? "Price · PKR" : "8 GB / 256 GB · PKR",
+              ],
               ["price16", "16 GB / 256 GB · PKR"],
-            ].map(([k, label]) => (
-              <label key={k}>
-                {label}
-                <input
-                  required
-                  defaultValue={edit[k]}
-                  type={k.startsWith("price") ? "number" : "text"}
-                  min="1"
-                  name={k}
-                />
-              </label>
-            ))}
-            {[
-              ["category", ["Business", "Gaming", "Student"]],
-              ["condition", ["New", "Used"]],
-            ].map(([k, options]) => (
-              <label key={k}>
-                {k}
-                <select defaultValue={edit[k]} name={k}>
-                  {options.map((x) => (
-                    <option key={x}>{x}</option>
-                  ))}
-                </select>
-              </label>
-            ))}
+            ]
+              .filter(([k]) => k !== "price16" || !accessory(edit))
+              .map(([k, label]) => (
+                <label key={k}>
+                  {label}
+                  <input
+                    required
+                    defaultValue={edit[k]}
+                    type={k.startsWith("price") ? "number" : "text"}
+                    min="1"
+                    name={k}
+                  />
+                </label>
+              ))}
             {["photo", "rear"].map((k) => (
               <label key={k}>
                 {k === "photo" ? "Main photo" : "Alternate photo (optional)"}
@@ -502,7 +526,7 @@ export default function Admin({ db, money }) {
             </label>
             <div className="bar">
               <button className="primary" disabled={busy}>
-                Save laptop
+                Save product
               </button>
               <button type="button" onClick={() => D(null)}>
                 Cancel
@@ -514,7 +538,7 @@ export default function Admin({ db, money }) {
           <div className="box">
             <h2>Inventory ({products.length})</h2>
             <details>
-              <summary>Import laptops from CSV</summary>
+              <summary>Import products from CSV</summary>
               <p>
                 Required columns:
                 name,spec,price,price16,stock,condition,category,photo. Imports
@@ -553,21 +577,28 @@ export default function Admin({ db, money }) {
                           !spec ||
                           !photo?.startsWith("https://") ||
                           !["Used", "New"].includes(condition) ||
-                          !["Gaming", "Business", "Student"].includes(
-                            category,
-                          ) ||
-                          ![price, price16, stock].every((n) =>
-                            /^\d+$/.test(n),
-                          ) ||
+                          ![
+                            "Gaming",
+                            "Business",
+                            "Student",
+                            ...accessories,
+                          ].includes(category) ||
+                          ![
+                            price,
+                            accessories.includes(category) ? "1" : price16,
+                            stock,
+                          ].every((n) => /^\d+$/.test(n)) ||
                           !+price ||
-                          !+price16
+                          (!accessories.includes(category) && !+price16)
                         )
                           throw Error(`Check CSV row ${i + 2}`);
                         return {
                           name,
                           spec,
                           price,
-                          price16,
+                          price16: accessories.includes(category)
+                            ? null
+                            : price16,
                           stock,
                           condition,
                           category,
@@ -576,7 +607,7 @@ export default function Admin({ db, money }) {
                         };
                       },
                     );
-                    if (confirm(`Import ${batch.length} hidden laptops?`)) {
+                    if (confirm(`Import ${batch.length} hidden products?`)) {
                       await checked(db.from("ik_products").insert(batch));
                       await load();
                     }
@@ -616,7 +647,7 @@ export default function Admin({ db, money }) {
                     confirm("Delete " + p.name + "?") &&
                     save(
                       db.from("ik_products").delete().eq("id", p.id),
-                      "Laptop removed",
+                      "Product removed",
                     )
                   }
                 >
