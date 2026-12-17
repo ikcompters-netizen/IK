@@ -35,10 +35,8 @@ import {
 import { createClient } from "@supabase/supabase-js";
 import "@fontsource-variable/inter";
 import "./style.css";
-const db = createClient(
-    "https://bwdlqokvpmajdbogdpfn.supabase.co",
-    "sb_publishable_-SP5HNgQhkK1QvtIhVVsFw_Eg1RLu1c",
-  ),
+import { catalogURL, publishableKey } from "./catalog.mjs";
+const db = createClient(catalogURL, publishableKey),
   brands = ["HP", "Dell", "Lenovo", "Apple", "ASUS", "Acer", "MSI"],
   cats = ["Business", "Gaming", "Student"],
   money = (n) => "Rs. " + n.toLocaleString("en-US");
@@ -413,10 +411,7 @@ function App() {
                               />
                             </button>
                             <em className={p.condition}>{p.condition}</em>
-                            <button
-                              className="product"
-                              onClick={() => (location.href = productPath(p))}
-                            >
+                            <a className="product" href={productPath(p)} style={{textDecoration:"none"}}>
                               <img alt={p.name} src={p.photo} />
                               <img className="rear" src={p.rear || p.photo} />
                               <h3>{p.name}</h3>
@@ -429,7 +424,7 @@ function App() {
                               {p.spec}
                               <br />
                               8GB RAM • 256GB SSD
-                            </button>
+                            </a>
                             <header>
                               <strong>{money(p.price)}</strong>
                               <button
