@@ -1,6 +1,6 @@
 import { Welcome, More, matches, StoreFooter } from "./Home";
 import { demo, variants, Page, Banner } from "./Store";
-import { Intro, Viewer, Contact, Reviews } from "./Experience";
+import { Contact, Reviews } from "./Experience";
 import React, { useState as state, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -40,7 +40,7 @@ const db = createClient(
   money = (n) => "Rs. " + n.toLocaleString("en-US");
 function App() {
   const [data, D] = state(null),
-    [modal, M] = state(location.pathname == "/admin" ? "Admin" : ""),
+    [modal, M] = state((["/admin", "/admin/"].includes(location.pathname) || location.hash === "#/admin") ? "Admin" : ""),
     [filter, F] = state(""),
     [query, Q] = state(""),
     [route, routeTo] = state(location.hash),
@@ -164,7 +164,6 @@ function App() {
           {{
             price: "8/256 price",
             price16: "16/256 price",
-            model_url: "3D model URL (.glb)",
           }[k] || k}
           {["category", "condition"].includes(k) ? (
             <select name={k} defaultValue={obj[k]}>
@@ -174,7 +173,7 @@ function App() {
             </select>
           ) : (
             <input
-              required={!["rear", "model_url"].includes(k)}
+              required={k !== "rear"}
               name={k}
               minLength={k == "phone" ? 10 : 1}
               maxLength={k == "phone" ? 20 : 500}
@@ -279,7 +278,6 @@ function App() {
             M("Cart");
           }}
         >
-          <Viewer model={current} />
           <Reviews db={db} product={key(current)} />
         </Page>
       ) : (
@@ -687,7 +685,6 @@ function App() {
                   "spec",
                   "price",
                   "price16",
-                  "model_url",
                   "photo",
                   "rear",
                   "category",
