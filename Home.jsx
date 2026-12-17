@@ -1,3 +1,4 @@
+import { productPath } from "./product";
 import React, { useState, useEffect } from "react";
 import {
   ChevronLeft,
@@ -124,7 +125,7 @@ function Picker({ products, money, code }) {
     [first, F] = useState("0"),
     [second, S] = useState("1");
   const link = (p) => (
-    <a key={p.id} href={"#/laptop/" + code(p)}>
+    <a key={p.id} href={productPath(p)}>
       <strong>{p.name}</strong>
       <p>
         {p.condition} · {p.spec}
@@ -134,7 +135,12 @@ function Picker({ products, money, code }) {
     </a>
   );
   let results = products
-    .filter((p) => (use === "Any" || matches(p, use)) && p.price <= budget)
+    .filter(
+      (p) =>
+        p.stock !== 0 &&
+        (use === "Any" || matches(p, use)) &&
+        p.price <= budget,
+    )
     .sort((a, b) => b.price - a.price)
     .slice(0, 3);
   return (

@@ -1,3 +1,6 @@
+import { productPath, currentRoute, metadata } from "./product";
+import { Portal } from "./Business";
+import { MessageCircle } from "lucide-react";
 import { Welcome, More, matches, StoreFooter } from "./Home";
 import { variants, Page } from "./Store";
 import Checkout from "./Checkout";
@@ -40,18 +43,33 @@ const db = createClient(
   cats = ["Business", "Gaming", "Student"],
   money = (n) => "Rs. " + n.toLocaleString("en-US");
 function App() {
+  const [dark, theme] = state(localStorage.theme === "dark"),
+    [news, setNews] = state("");
+  useEffect(() => {
+    document.body.classList.toggle("night", dark);
+    localStorage.theme = dark ? "dark" : "light";
+    return () => document.body.classList.remove("night");
+  }, [dark]);
+  useEffect(() => {
+    db.from("ik_management")
+      .select("info")
+      .eq("kind", "Announcement")
+      .order("created", { ascending: false })
+      .limit(1)
+      .then(({ data }) => setNews(data?.[0]?.info?.name));
+  }, []);
   const [data, D] = state(null),
     [modal, M] = state(""),
     [filter, F] = state(""),
     [query, Q] = state(""),
-    [route, routeTo] = state(location.hash),
+    [route, routeTo] = state(currentRoute()),
     [cart, C] = state(JSON.parse(localStorage.cart || "{}")),
     [wish, W] = state(JSON.parse(localStorage.wish || "[]")),
     [sort, T] = state(0),
     [failed, fail] = state(false);
   useEffect(() => {
     const sync = () => {
-      routeTo(location.hash);
+      routeTo(currentRoute());
       M("");
       window.scrollTo(0, 0);
     };
@@ -86,6 +104,7 @@ function App() {
           ? wish.filter((x) => x != key(p))
           : [...wish, key(p)],
       );
+  useEffect(() => metadata(current), [current]);
   const [limits, L] = state({}),
     [recent, H] = state(() => JSON.parse(localStorage.ikRecent || "[]"));
   useEffect(() => {
@@ -135,11 +154,18 @@ function App() {
   if (sort) list.sort((a, b) => sort * (a.price - b.price));
   return (
     <>
+      {news && <div className="news">{news}</div>}
       <aside>
         <section>
           <span>
             <Truck /> Nationwide delivery across Pakistan
           </span>
+          <button onClick={() => (location.hash = "/account")}>
+            Account & tracking
+          </button>
+          <button aria-label="Toggle theme" onClick={() => theme(!dark)}>
+            {dark ? "Light" : "Dark"}
+          </button>
           <button onClick={() => M("Support")}>
             <Headphones /> 0345 9494 129
           </button>
@@ -164,6 +190,23 @@ function App() {
             }}
             placeholder="Search by brand, model or processor..."
           />
+          {query && (
+            <div className="suggest">
+              {list.slice(0, 5).map((p) => (
+                <button
+                  type="button"
+                  key={p.id}
+                  onClick={() => {
+                    Q("");
+                    location.href = productPath(p);
+                  }}
+                >
+                  <img src={p.photo} />
+                  {p.name} · {money(p.price)}
+                </button>
+              ))}
+            </div>
+          )}
           <button aria-label="Search">
             <Search />
           </button>
@@ -196,7 +239,9 @@ function App() {
           </button>
         </section>
       </nav>
-      {route === "#/checkout" ? (
+      {route === "#/account" || route.startsWith("#/track/") ? (
+        <Portal key={route} route={route} db={db} />
+      ) : route === "#/checkout" ? (
         <Checkout
           db={db}
           bag={bag}
@@ -215,8 +260,20 @@ function App() {
           p={current}
           money={money}
           shop={shop}
-          add={(item) => {
+          related={products
+            .filter((p) => p.id !== current.id && p.stock !== 0)
+            .sort(
+              (a, b) =>
+                Math.abs(a.price - current.price) -
+                Math.abs(b.price - current.price),
+            )
+            .slice(0, 3)}
+          add={(item, buy) => {
             change(item, 1);
+            if (buy) {
+              location.hash = "/checkout";
+              return;
+            }
             M("Cart");
           }}
         >
@@ -290,7 +347,7 @@ function App() {
                   </header>
                   <div>
                     {historyItems.map((p) => (
-                      <a key={p.id} href={"#/laptop/" + key(p)}>
+                      <a key={p.id} href={productPath(p)}>
                         <img src={p.photo} />
                         <div>
                           {p.name}
@@ -358,13 +415,17 @@ function App() {
                             <em className={p.condition}>{p.condition}</em>
                             <button
                               className="product"
-                              onClick={() =>
-                                (location.hash = "/laptop/" + key(p))
-                              }
+                              onClick={() => (location.href = productPath(p))}
                             >
                               <img alt={p.name} src={p.photo} />
                               <img className="rear" src={p.rear || p.photo} />
                               <h3>{p.name}</h3>
+                              {p.stock === 0
+                                ? "Sold out"
+                                : p.stock > 0
+                                  ? `${p.stock} in stock`
+                                  : "Check stock"}
+                              <br />
                               {p.spec}
                               <br />
                               8GB RAM • 256GB SSD
@@ -373,7 +434,7 @@ function App() {
                               <strong>{money(p.price)}</strong>
                               <button
                                 onClick={() => {
-                                  location.hash = "/laptop/" + key(p);
+                                  location.href = productPath(p);
                                 }}
                               >
                                 Configure →
@@ -414,6 +475,20 @@ function App() {
           </main>
         </>
       )}
+      <a
+        className="waFloat"
+        aria-label="WhatsApp IK"
+        href="https://wa.me/923459494129"
+      >
+        <MessageCircle />
+      </a>
+      <div className="mobileBar">
+        <a href="/">Home</a>
+        <button onClick={() => shop("All Laptops")}>Shop</button>
+        <button onClick={() => shop("Wishlist")}>Saved</button>
+        <button onClick={() => M("Cart")}>Cart</button>
+        <a href="#/account">Account</a>
+      </div>
       <StoreFooter shop={shop} support={() => M("Support")} />
       {modal && (
         <div className="overlay" onClick={() => M("")}>
@@ -433,7 +508,8 @@ function App() {
               <p>
                 We deliver laptops across Pakistan. Select a laptop and check
                 out with your delivery address and phone number. Orders are
-                confirmed by phone before dispatch. Payment is due on delivery.
+                confirmed by phone before dispatch. Confirm payment details with
+                the shop before sending funds.
               </p>
             )}
 

@@ -1,3 +1,4 @@
+import { productPath } from "./product";
 import React, { useState } from "react";
 import { ArrowRight, ShoppingCart, MessageCircle } from "lucide-react";
 import "./store.css";
@@ -14,7 +15,7 @@ export function variants(p) {
 const quote = (text) =>
   "https://wa.me/923459494129?text=" +
   encodeURIComponent("Hello IK Computers, please quote " + text);
-export function Page({ p, add, money, shop, children }) {
+export function Page({ p, add, money, shop, children, related }) {
   const [ram, R] = useState(8),
     [image, I] = useState(p.photo),
     [memory, setMemory] = useState("16GB"),
@@ -28,7 +29,14 @@ export function Page({ p, add, money, shop, children }) {
         <button onClick={() => shop()}>← Back to catalogue</button>
         <div className="details">
           <div className="gallery">
-            <img src={image} alt={p.name} />
+            <img
+              className="zoomPhoto"
+              src={image}
+              alt={p.name}
+              onClick={() =>
+                window.open(image, "_blank", "noopener,noreferrer")
+              }
+            />
             <header>
               {[p.photo, p.rear].filter(Boolean).map((url) => (
                 <button key={url} onClick={() => I(url)}>
@@ -44,6 +52,30 @@ export function Page({ p, add, money, shop, children }) {
             <h1>{p.name}</h1>
             <p>{p.spec}</p>
             <h2>{item ? money(item.price) : "Request a quote"}</h2>
+            <p>
+              {p.stock === 0
+                ? "Sold out"
+                : p.stock > 0
+                  ? `${p.stock} available`
+                  : "Confirm stock with the shop"}
+            </p>
+            {Object.entries(p.details || {}).map(([k, v]) =>
+              k === "Video URL" ? (
+                /^https:\/\//.test(v) && (
+                  <a key={k} href={v} target="_blank" rel="noreferrer">
+                    Watch product video
+                  </a>
+                )
+              ) : (
+                <header className="specRow" key={k}>
+                  {k}
+                  <strong>{v}</strong>
+                </header>
+              ),
+            )}
+            <button onClick={() => window.print()}>
+              Print / save specifications
+            </button>
             <h3>Choose RAM & SSD</h3>
             {variants(p).map((v) => (
               <button
@@ -61,9 +93,20 @@ export function Page({ p, add, money, shop, children }) {
               Custom configuration <strong>On request</strong>
             </button>
             {item ? (
-              <button className="blue" onClick={() => add(item)}>
-                Add to cart <ShoppingCart />
-              </button>
+              p.stock === 0 ? (
+                <a href={quote(p.name + " restock date")}>
+                  Ask about restocking
+                </a>
+              ) : (
+                <>
+                  <button className="blue" onClick={() => add(item, true)}>
+                    Buy now
+                  </button>
+                  <button className="blue" onClick={() => add(item)}>
+                    Add to cart <ShoppingCart />
+                  </button>
+                </>
+              )
             ) : (
               <>
                 <div className="customOptions">
@@ -134,6 +177,24 @@ export function Page({ p, add, money, shop, children }) {
             </div>
           </div>
         </div>
+        {related.length > 0 && (
+          <>
+            <h2>Similar prices</h2>
+            <div className="recent">
+              <div>
+                {related.map((r) => (
+                  <a key={r.id} href={productPath(r)}>
+                    <img src={r.photo} />
+                    <div>
+                      {r.name}
+                      <strong>{money(r.price)}</strong>
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
         <h2>RAM & SSD upgrades</h2>
         <p>
           Ask us to check compatibility before ordering. Some laptops have
