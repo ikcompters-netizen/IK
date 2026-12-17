@@ -1,5 +1,6 @@
 import { Welcome, More, matches, StoreFooter } from "./Home";
-import { demo, variants, Page, Banner } from "./Store";
+import { variants, Page } from "./Store";
+import Checkout from "./Checkout";
 import { Contact, Reviews } from "./Experience";
 import React, { useState as state, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -47,7 +48,7 @@ function App() {
     [cart, C] = state(JSON.parse(localStorage.cart || "{}")),
     [wish, W] = state(JSON.parse(localStorage.wish || "[]")),
     [sort, T] = state(0),
-    [busy, B] = state(false);
+    [failed, fail] = state(false);
   useEffect(() => {
     const sync = () => {
       routeTo(location.hash);
@@ -58,8 +59,13 @@ function App() {
     return () => window.removeEventListener("hashchange", sync);
   }, []);
   async function load() {
-    let { data } = await db.from("ik_products").select().order("id");
-    D(data);
+    const { data, error } = await db
+      .from("ik_products")
+      .select()
+      .eq("published", true)
+      .order("id");
+    fail(!!error);
+    D(data || []);
   }
   useEffect(() => {
     load();
@@ -68,9 +74,8 @@ function App() {
     localStorage.cart = JSON.stringify(cart);
     localStorage.wish = JSON.stringify(wish);
   }, [cart, wish]);
-  const live = data?.length,
-    products = live ? data.filter((p) => p.published !== false) : demo,
-    key = (p) => (live ? "p" : "d") + p.id + (p.ram ? "-" + p.ram : ""),
+  const products = data || [],
+    key = (p) => "p" + p.id + (p.ram ? "-" + p.ram : ""),
     current = products.find((p) => route === "#/laptop/" + key(p)),
     bag = products.flatMap(variants).filter((p) => cart[key(p)]),
     total = bag.reduce((n, p) => n + p.price * cart[key(p)], 0),
@@ -88,7 +93,7 @@ function App() {
       H((old) =>
         [key(current), ...old.filter((k) => k !== key(current))].slice(0, 4),
       );
-  }, [route, live]);
+  }, [route, data]);
   useEffect(() => {
     localStorage.ikRecent = JSON.stringify(recent);
   }, [recent]);
@@ -128,70 +133,6 @@ function App() {
       (p.name + " " + p.spec).toLowerCase().includes(query.toLowerCase()),
   );
   if (sort) list.sort((a, b) => sort * (a.price - b.price));
-  async function save(request, next) {
-    B(true);
-    try {
-      let { error } = await request;
-      if (error) alert(error.message);
-      else {
-        next();
-        load();
-      }
-    } finally {
-      B(false);
-    }
-  }
-  const form = (fields, submit, label, obj = {}) => (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        submit(Object.fromEntries(new FormData(e.target)));
-      }}
-    >
-      {fields.map((k) => (
-        <label key={k}>
-          {{
-            price: "8/256 price",
-            price16: "16/256 price",
-          }[k] || k}
-          {["category", "condition"].includes(k) ? (
-            <select name={k} defaultValue={obj[k]}>
-              {(k == "category" ? cats : ["New", "Used"]).map((x) => (
-                <option key={x}>{x}</option>
-              ))}
-            </select>
-          ) : (
-            <input
-              required={k !== "rear"}
-              name={k}
-              minLength={k == "phone" ? 10 : 1}
-              maxLength={k == "phone" ? 20 : 500}
-              placeholder={
-                k == "photo"
-                  ? "Image URL"
-                  : k == "name"
-                    ? "Brand and model"
-                    : ""
-              }
-              defaultValue={obj[k]}
-              min="1"
-              type={
-                {
-                  email: "email",
-                  password: "password",
-                  price16: "number",
-                  price: "number",
-                }[k] || "text"
-              }
-            />
-          )}
-        </label>
-      ))}
-      <button className="blue" disabled={busy}>
-        {label}
-      </button>
-    </form>
-  );
   return (
     <>
       <aside>
@@ -255,10 +196,22 @@ function App() {
           </button>
         </section>
       </nav>
-      {current ? (
+      {route === "#/checkout" ? (
+        <Checkout
+          db={db}
+          bag={bag}
+          code={key}
+          cart={cart}
+          clear={() => C({})}
+          change={change}
+          total={total}
+          money={money}
+          loading={!data}
+          failed={failed}
+        />
+      ) : current ? (
         <Page
           key={key(current)}
-          live={live}
           p={current}
           money={money}
           shop={shop}
@@ -271,7 +224,7 @@ function App() {
         </Page>
       ) : (
         <>
-          {home && <Welcome products={products} live={live} shop={shop} />}
+          {home && <Welcome products={products} shop={shop} />}
           <section className="brands">
             {brands.map((x, i) => (
               <button key={x} aria-label={x} onClick={() => shop(x)}>
@@ -292,11 +245,6 @@ function App() {
           </section>
           <main>
             <section>
-              {!live && (
-                <p className="sample">
-                  Preview catalogue · Sample prices and product photos
-                </p>
-              )}
               {!home && (
                 <div className="refine">
                   <strong>{list.length} matches</strong>
@@ -440,7 +388,13 @@ function App() {
               )}
               {!list.length && (
                 <p>
-                  No matches.{" "}
+                  {failed
+                    ? "Catalogue unavailable. Please refresh."
+                    : !data
+                      ? "Loading laptops…"
+                      : products.length
+                        ? "No matches."
+                        : "No laptops are currently listed."}{" "}
                   <a href="https://wa.me/923459494129">Ask us on WhatsApp</a> or{" "}
                   <button onClick={() => shop("All Laptops")}>
                     Browse all
@@ -495,40 +449,16 @@ function App() {
                     </header>
                   ))}
                   <h3>Total: {money(total)}</h3>
-                  <button className="blue" onClick={() => M("Checkout")}>
+                  <button
+                    className="blue"
+                    onClick={() => (location.hash = "/checkout")}
+                  >
                     Checkout
                   </button>
                 </>
               ) : (
                 <p>Your cart is empty.</p>
               ))}
-            {modal == "Checkout" && (
-              <>
-                {!live
-                  ? "Demo only — no order will be sent."
-                  : "Cash on delivery"}{" "}
-                · {money(total)}
-                {form(
-                  ["customer", "phone", "address"],
-                  (v) => {
-                    if (!live) return M("Demo checkout complete");
-                    let id = crypto.randomUUID();
-                    save(
-                      db.from("ik_orders").insert({
-                        ...v,
-                        id,
-                        items: bag.map((p) => ({ ...p, qty: cart[key(p)] })),
-                      }),
-                      () => {
-                        C({});
-                        M("Order received: " + id);
-                      },
-                    );
-                  },
-                  live ? "Place order" : "Try checkout",
-                )}
-              </>
-            )}
           </div>
         </div>
       )}
@@ -546,6 +476,6 @@ function Root() {
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);
-  return admin ? <Admin db={db} money={money} demo={demo} /> : <App />;
+  return admin ? <Admin db={db} money={money} /> : <App />;
 }
 createRoot(document.querySelector("#root")).render(<Root />);

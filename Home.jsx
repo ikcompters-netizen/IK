@@ -22,7 +22,7 @@ const groups = ["Used", "New", "Gaming", "Business", "Student", "Apple"];
 export const matches = (p, g) =>
   [p.category, p.condition].includes(g) ||
   p.name.toLowerCase().startsWith(g.toLowerCase());
-export function Welcome({ products, shop, live }) {
+export function Welcome({ products, shop }) {
   return (
     <div className="welcome">
       <section className="landing">
@@ -51,7 +51,7 @@ export function Welcome({ products, shop, live }) {
             </a>
           </div>
         </div>
-        <Slides products={products} shop={shop} live={live} />
+        <Slides products={products} shop={shop} />
       </section>
       <section className="trust">
         {[
@@ -326,11 +326,13 @@ export function StoreFooter({ shop, support }) {
     </footer>
   );
 }
-function Slides({ products, live, shop }) {
+function Slides({ products, shop }) {
   const slides = [
     [
       "counter.jpg",
-      `${products.length} ${live ? "laptops listed" : "preview models"}`,
+      products.length
+        ? `${products.length} laptops listed`
+        : "Browse catalogue",
       "All Laptops",
     ],
     ["hero.jpg", "Explore MacBooks", "Apple"],
@@ -397,18 +399,8 @@ function ReviewStrip({ reviews, shop }) {
   const [paused, P] = useState(
     () => matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
-  const rows = reviews.length
-    ? reviews
-    : [
-        "The keyboard feels comfortable for long study sessions.",
-        "The extra RAM helps when I have several apps open.",
-        "A lightweight laptop that fits in my everyday bag.",
-        "The screen is bright and easy to read.",
-      ].map((body, i) => ({
-        body,
-        rating: i % 2 ? 4 : 5,
-        reviewer: "Sample review",
-      }));
+  if (!reviews.length) return null;
+  const rows = reviews;
   const cards = Array.from(
     { length: Math.ceil(4 / rows.length) },
     () => rows,
@@ -422,12 +414,6 @@ function ReviewStrip({ reviews, shop }) {
           {paused ? "Play" : "Pause"}
         </button>
       </header>
-      {!reviews.length && (
-        <p>
-          Preview only · Sample reviews will be replaced by approved customer
-          feedback.
-        </p>
-      )}
       <div className="rail" tabIndex={0}>
         <div
           className="ticker"

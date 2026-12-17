@@ -40,7 +40,7 @@ function exportRows(rows) {
   link.click();
   URL.revokeObjectURL(link.href);
 }
-export default function Admin({ db, money, demo }) {
+export default function Admin({ db, money }) {
   const [user, U] = useState(undefined),
     [tab, T] = useState(0),
     [busy, B] = useState(false),
@@ -225,6 +225,15 @@ export default function Admin({ db, money, demo }) {
           </summary>
           <p>
             {o.phone} · {o.address}
+            {o.latitude != null && o.longitude != null && (
+              <a
+                href={`https://www.google.com/maps?q=${o.latitude},${o.longitude}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open delivery pin ↗
+              </a>
+            )}
           </p>
           {o.items.map((i, j) => (
             <p key={j}>
@@ -342,11 +351,7 @@ export default function Admin({ db, money, demo }) {
             {!products.length && !busy && (
               <div className="box">
                 <h2>Set up your catalogue</h2>
-                <p>
-                  The storefront currently shows preview laptops. Saving your
-                  first listing replaces the preview catalogue. Start from a
-                  template or add your own.
-                </p>
+                <p>Add and publish a laptop to start receiving orders.</p>
                 <button onClick={() => go(1)}>Manage inventory →</button>
               </div>
             )}
@@ -481,11 +486,7 @@ export default function Admin({ db, money, demo }) {
                   className="danger"
                   disabled={busy}
                   onClick={() =>
-                    confirm(
-                      "Delete " +
-                        p.name +
-                        "? Removing the last listing restores preview mode.",
-                    ) &&
+                    confirm("Delete " + p.name + "?") &&
                     save(
                       db.from("ik_products").delete().eq("id", p.id),
                       "Laptop removed",
@@ -493,16 +494,6 @@ export default function Admin({ db, money, demo }) {
                   }
                 >
                   Delete
-                </button>
-              </div>
-            ))}
-            <h3>Sample templates</h3>
-            {demo.filter(match).map(({ id, ...p }) => (
-              <div key={id} className="line">
-                <img src={p.photo} />
-                <div>{p.name}</div>
-                <button onClick={() => D({ ...p, published: false })}>
-                  Use template
                 </button>
               </div>
             ))}

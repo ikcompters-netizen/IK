@@ -1,74 +1,6 @@
 import React, { useState } from "react";
 import { ArrowRight, ShoppingCart, MessageCircle } from "lucide-react";
 import "./store.css";
-export const demo = [
-  "HP EliteBook 840 G8",
-  "Dell G15 5530",
-  "Apple MacBook Air M3",
-  "Lenovo ThinkPad T14",
-  "ASUS TUF F15",
-  "Acer Aspire 5",
-  "MSI Katana 15",
-  "Dell Latitude 5420",
-  "HP Victus 15",
-  "Lenovo IdeaPad Slim 3",
-].map((name, id) => {
-  const price = [
-    94500, 259000, 315000, 110000, 242000, 149000, 320000, 81000, 225000,
-    118000,
-  ][id];
-  return {
-    id,
-    name,
-    price,
-    price16: price + (id === 2 ? 55000 : 8000),
-    condition: [0, 3, 7].includes(id) ? "Used" : "New",
-    category: ["Business", "Gaming", "Student"][
-      [0, 1, 2, 0, 1, 2, 1, 0, 1, 2][id]
-    ],
-    spec: [
-      "Core i5 11th Gen • 14″ FHD",
-      "Intel Core i7 • RTX 4050",
-      "Apple M3 • 13.6″ Liquid Retina",
-      "Ryzen 5 Pro • 14″ FHD",
-      "Intel Core i7 • RTX 3050",
-      "Core i5 13th Gen • 15.6″ FHD",
-      "Intel Core i7 • RTX 4060",
-      "Core i5 11th Gen • 14″ FHD",
-      "Ryzen 5 • RTX 4050",
-      "Ryzen 3 • 15.6″ FHD",
-    ][id],
-    photo: `/catalog/${id}-1.webp`,
-    rear: `/catalog/${id}-2.webp`,
-  };
-});
-export function Banner({ shop }) {
-  return (
-    <section className="promo">
-      <div>
-        <small>IK LAPTOPS　 /　 APPLE SERIES</small>
-        <h1>MacBook Air</h1>
-        <p>Lightweight design. M3 power.</p>
-        <button className="blue" onClick={() => shop("Apple")}>
-          Shop Apple <ArrowRight />
-        </button>
-      </div>
-      {[
-        ["Gaming", "Power up your play", 6],
-        ["Business", "Ready for work", 7],
-      ].map(([cat, line, i]) => (
-        <button key={cat} onClick={() => shop(cat)}>
-          <span>
-            {line}
-            <strong>{cat} Laptops</strong>
-            <ArrowRight />
-          </span>
-          <img src={demo[i].photo} />
-        </button>
-      ))}
-    </section>
-  );
-}
 export function variants(p) {
   return [8, 16]
     .filter((n) => n === 8 || p.price16)
@@ -82,7 +14,7 @@ export function variants(p) {
 const quote = (text) =>
   "https://wa.me/923459494129?text=" +
   encodeURIComponent("Hello IK Computers, please quote " + text);
-export function Page({ p, add, money, shop, children, live }) {
+export function Page({ p, add, money, shop, children }) {
   const [ram, R] = useState(8),
     [image, I] = useState(p.photo),
     [memory, setMemory] = useState("16GB"),
@@ -112,9 +44,6 @@ export function Page({ p, add, money, shop, children, live }) {
             <h1>{p.name}</h1>
             <p>{p.spec}</p>
             <h2>{item ? money(item.price) : "Request a quote"}</h2>
-            {!live && (
-              <p>Sample prices · Confirm availability with IK Computers</p>
-            )}
             <h3>Choose RAM & SSD</h3>
             {variants(p).map((v) => (
               <button
