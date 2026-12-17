@@ -1,3 +1,4 @@
+import { Intro, Viewer, Contact, Reviews } from "./Experience";
 import React, { useState as state, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -156,7 +157,7 @@ function App() {
             </select>
           ) : (
             <input
-              required
+              required={k !== "rear"}
               name={k}
               minLength={k == "phone" ? 10 : 1}
               maxLength={k == "phone" ? 20 : 500}
@@ -184,7 +185,7 @@ function App() {
   );
   const detail = (p) => (
     <>
-      <img src={p.photo} />
+      <Viewer model={p} />
       <h2>{p.name}</h2>
       {p.condition} · {p.spec}
       <h3>{money(p.price)}</h3>
@@ -197,6 +198,7 @@ function App() {
       >
         Add to cart <ShoppingCart />
       </button>
+      <Reviews db={db} product={key(p)} />
     </>
   );
   return (
@@ -207,13 +209,13 @@ function App() {
             <Truck /> Nationwide delivery across Pakistan
           </span>
           <button onClick={() => M("Support")}>
-            <Headphones /> Help & Support
+            <Headphones /> 0345 9494 129
           </button>
         </section>
       </aside>
       <section className="header">
         <button className="logo" onClick={() => (location.href = "/")}>
-          <img src="/ik.svg" alt="IK" /> Laptops
+          <img src="/ik.svg" alt="" /> IK Laptops
         </button>
         <form
           className="search"
@@ -265,52 +267,7 @@ function App() {
           </button>
         </section>
       </nav>
-      <section className="hero" style={{ "--h": slide * 70 + "deg" }}>
-        <div>
-          <small>
-            ●　
-            {
-              ["APPLE MACBOOK SERIES", "BUSINESS SERIES", "STUDENT SERIES"][
-                slide
-              ]
-            }
-          </small>
-          <h1>{["MacBook Air", "Work smarter", "Study anywhere"][slide]}</h1>
-          <p>
-            {
-              [
-                "Supercharged by M3. Built for more.",
-                "Power through your workday.",
-                "Lightweight laptops for learning.",
-              ][slide]
-            }
-          </p>
-          <button
-            className="blue"
-            onClick={() => shop(["Apple", "Business", "Student"][slide])}
-          >
-            Shop Now <ArrowRight />
-          </button>
-        </div>
-        <footer>
-          {[0, 1, 2].map((i) => (
-            <button
-              key={i}
-              aria-label={"Slide " + (i + 1)}
-              className={i == slide ? "on" : ""}
-              onClick={() => S(i)}
-            />
-          ))}
-        </footer>
-        <summary>
-          <button aria-label="Previous" onClick={() => S((slide + 2) % 3)}>
-            <ChevronLeft />
-          </button>
-          <button aria-label="Next" onClick={() => S((slide + 1) % 3)}>
-            <ChevronRight />
-          </button>
-        </summary>
-      </section>
+      <Intro shop={shop} />
       <section className="brands">
         {brands.map((x, i) => (
           <button key={x} aria-label={x} onClick={() => shop(x)}>
@@ -356,6 +313,7 @@ function App() {
                     style={{ filter: p.id === 3 ? "hue-rotate(100deg)" : "" }}
                     src={p.photo}
                   />
+                  <img className="rear" src={p.rear || "/rear.jpg"} />
                   <h3>{p.name}</h3>
                   {p.spec}
                 </button>
@@ -381,7 +339,8 @@ function App() {
           )}
           {!live && <p>Preview catalogue · Sample pricing and images</p>}
           <header>
-            © IK Laptops<button onClick={() => M("Admin")}>Admin panel</button>
+            <Contact />
+            <button onClick={() => M("Admin")}>Admin panel</button>
           </header>
         </section>
       </main>
@@ -404,6 +363,7 @@ function App() {
                   {x}
                 </button>
               ))}
+            {modal == "Support" && <Contact />}
             {modal == "Support" && (
               <p>
                 We deliver laptops across Pakistan. Select a laptop and check
@@ -443,13 +403,11 @@ function App() {
                     if (!live) return M("Demo checkout complete");
                     let id = crypto.randomUUID();
                     save(
-                      db
-                        .from("ik_orders")
-                        .insert({
-                          ...v,
-                          id,
-                          items: bag.map((p) => ({ ...p, qty: cart[key(p)] })),
-                        }),
+                      db.from("ik_orders").insert({
+                        ...v,
+                        id,
+                        items: bag.map((p) => ({ ...p, qty: cart[key(p)] })),
+                      }),
                       () => {
                         C({});
                         M("Order received: " + id);
@@ -492,6 +450,7 @@ function App() {
                       </button>
                     </header>
                   ))}
+                  <Reviews db={db} />
                   <h3>Orders ({orders.length})</h3>
                   {orders.map((o) => (
                     <article key={o.id}>
@@ -545,7 +504,15 @@ function App() {
               ))}
             {modal.edit &&
               form(
-                ["name", "spec", "price", "photo", "category", "condition"],
+                [
+                  "name",
+                  "spec",
+                  "price",
+                  "photo",
+                  "rear",
+                  "category",
+                  "condition",
+                ],
                 (v) =>
                   save(
                     db.from("ik_products").upsert({ ...modal.edit, ...v }),
