@@ -15,3 +15,4 @@ export const accessories = [
   "Keyboards",
 ];
 export const accessory = (p) => accessories.includes(p.category);
+export const categoryLabel = (name) => (name === "Mice" ? "Mouse" : name);

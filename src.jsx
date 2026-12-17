@@ -1,3 +1,4 @@
+import { categoryLabel } from "./catalog.mjs";
 import { chargerMatch } from "./Chargers";
 import Accessories from "./Accessories";
 import { accessories, accessory } from "./catalog.mjs";
@@ -356,7 +357,9 @@ function App() {
                     >
                       <option value="">{label}</option>
                       {options.map((x) => (
-                        <option key={x}>{x}</option>
+                        <option value={x} key={x}>
+                          {categoryLabel(x)}
+                        </option>
                       ))}
                     </select>
                   ))}
@@ -415,7 +418,7 @@ function App() {
                               : " laptops")
                           : query
                             ? "Search results"
-                            : filter}
+                            : categoryLabel(filter)}
                       </h2>
                       {home ? (
                         <button
@@ -459,7 +462,9 @@ function App() {
                             style={{ textDecoration: "none" }}
                           >
                             <img alt={p.name} src={p.photo} />
-                            <img className="rear" src={p.rear || p.photo} />
+                            {p.rear && p.rear !== p.photo && (
+                              <img className="rear" alt="" src={p.rear} />
+                            )}
                             <h3>{p.name}</h3>
                             {p.stock === 0
                               ? "Sold out"
@@ -469,7 +474,9 @@ function App() {
                             <br />
                             {p.spec}
                             <br />
-                            {accessory(p) ? p.category : "8GB RAM • 256GB SSD"}
+                            {accessory(p)
+                              ? categoryLabel(p.category)
+                              : "8GB RAM • 256GB SSD"}
                           </a>
                           <header>
                             <strong>{money(p.price)}</strong>

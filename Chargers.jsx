@@ -54,20 +54,17 @@ const plugs = [
   "Proprietary gaming connector",
 ];
 const watts = [
-  24, 29, 30, 33, 35, 36, 39, 40, 45, 60, 61, 65, 67, 70, 85, 87, 90, 96, 100,
-  102, 120, 130, 135, 140, 150, 170, 180, 200, 230, 240, 280, 300, 330, 400,
+  24, 29, 30, 33, 35, 36, 39, 40, 44, 45, 48, 60, 61, 65, 67, 70, 75, 85, 87,
+  90, 96, 100, 102, 120, 127, 130, 135, 140, 150, 170, 180, 200, 230, 240, 280,
+  300, 330, 400,
 ].map((n) => n + "W");
 const kinds = [
   "Original OEM",
+  "Adapter & cable",
   "Compatible replacement",
-  "USB-C GaN",
-  "Multi-port",
   "Gaming",
   "Workstation",
-  "Travel",
-  "Car adapter",
   "Universal adjustable",
-  "Laptop power bank",
   "Docking station adapter",
 ];
 export const chargerFields = {
@@ -85,6 +82,7 @@ export function ChargerInputs({ details }) {
     <label key={name}>
       {name}
       <input
+        required={["Laptop brand", "Wattage", "Connector"].includes(name)}
         name={name}
         list={"options-" + name.replaceAll(" ", "-")}
         defaultValue={details?.[name]}

@@ -10,8 +10,8 @@
   left: 0;
   opacity: 0;
 }
-article:hover .product img:first-child,
-.product:focus img:first-child {
+article:hover .product:has(.rear) img:first-child,
+.product:focus:has(.rear) img:first-child {
   opacity: 0;
 }
 article:hover .product .rear,
