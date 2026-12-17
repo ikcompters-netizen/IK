@@ -109,3 +109,11 @@
     padding: 14px;
   }
 }
+section.repairBox {
+  display: block;
+}
+.repairBox .repairChoices a {
+  padding: 5px 9px;
+  background: white;
+  border-radius: 6px;
+}
