@@ -3,7 +3,7 @@ export { productPath };
 export const currentRoute = () =>
   location.hash ||
   location.pathname
-    .replace(/^\/laptops\/(\d+).*/, "#/laptop/p$1")
+    .replace(/^\/(?:laptops|accessories)\/(\d+).*/, "#/laptop/p$1")
     .replace(/^\/$/, "");
 export function metadata(p) {
   if (!p) return;

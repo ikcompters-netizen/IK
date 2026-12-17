@@ -1,8 +1,10 @@
+import { accessory } from "./catalog.mjs";
 import { productPath } from "./product";
 import React, { useState } from "react";
 import { ArrowRight, ShoppingCart, MessageCircle } from "lucide-react";
 import "./store.css";
 export function variants(p) {
+  if (accessory(p)) return [{ ...p, ram: 0 }];
   return [8, 16]
     .filter((n) => n === 8 || p.price16)
     .map((n) => ({
@@ -16,7 +18,7 @@ const quote = (text) =>
   "https://wa.me/923459494129?text=" +
   encodeURIComponent("Hello IK Computers, please quote " + text);
 export function Page({ p, add, money, shop, children, related }) {
-  const [ram, R] = useState(8),
+  const [ram, R] = useState(accessory(p) ? 0 : 8),
     [image, I] = useState(p.photo),
     [memory, setMemory] = useState("16GB"),
     [storage, setStorage] = useState("512GB"),
@@ -76,22 +78,26 @@ export function Page({ p, add, money, shop, children, related }) {
             <button onClick={() => window.print()}>
               Print / save specifications
             </button>
-            <h3>Choose RAM & SSD</h3>
-            {variants(p).map((v) => (
-              <button
-                key={v.ram}
-                className={"choice " + (ram === v.ram ? "selected" : "")}
-                onClick={() => R(v.ram)}
-              >
-                {v.ram}GB RAM / 256GB SSD <strong>{money(v.price)}</strong>
-              </button>
-            ))}
-            <button
-              className={"choice " + (!ram ? "selected" : "")}
-              onClick={() => R(0)}
-            >
-              Custom configuration <strong>On request</strong>
-            </button>
+            {!accessory(p) && (
+              <>
+                <h3>Choose RAM & SSD</h3>
+                {variants(p).map((v) => (
+                  <button
+                    key={v.ram}
+                    className={"choice " + (ram === v.ram ? "selected" : "")}
+                    onClick={() => R(v.ram)}
+                  >
+                    {v.ram}GB RAM / 256GB SSD <strong>{money(v.price)}</strong>
+                  </button>
+                ))}
+                <button
+                  className={"choice " + (!ram ? "selected" : "")}
+                  onClick={() => R(0)}
+                >
+                  Custom configuration <strong>On request</strong>
+                </button>
+              </>
+            )}
             {item ? (
               p.stock === 0 ? (
                 <a href={quote(p.name + " restock date")}>
@@ -195,26 +201,32 @@ export function Page({ p, add, money, shop, children, related }) {
             </div>
           </>
         )}
-        <h2>RAM & SSD upgrades</h2>
-        <p>
-          Ask us to check compatibility before ordering. Some laptops have
-          soldered components.
-        </p>
-        <div className="upgrades">
-          {["Crucial 8GB DDR4 SO-DIMM", "Kingston NV2 250GB NVMe SSD"].map(
-            (name, i) => (
-              <a
-                href={quote(name + " and check compatibility with " + p.name)}
-                key={name}
-              >
-                <img src={`/catalog/${10 + i}-1.webp`} />
-                <div>
-                  <h3>{name}</h3>Check price & compatibility →
-                </div>
-              </a>
-            ),
-          )}
-        </div>
+        {!accessory(p) && (
+          <>
+            <h2>RAM & SSD upgrades</h2>
+            <p>
+              Ask us to check compatibility before ordering. Some laptops have
+              soldered components.
+            </p>
+            <div className="upgrades">
+              {["Crucial 8GB DDR4 SO-DIMM", "Kingston NV2 250GB NVMe SSD"].map(
+                (name, i) => (
+                  <a
+                    href={quote(
+                      name + " and check compatibility with " + p.name,
+                    )}
+                    key={name}
+                  >
+                    <img src={`/catalog/${10 + i}-1.webp`} />
+                    <div>
+                      <h3>{name}</h3>Check price & compatibility →
+                    </div>
+                  </a>
+                ),
+              )}
+            </div>
+          </>
+        )}
         <div className="feedback">{children}</div>
       </section>
     </main>

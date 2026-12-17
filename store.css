@@ -353,3 +353,97 @@ body article strong {
 .recent {
   margin-bottom: 38px;
 }
+.gear {
+  margin-bottom: 32px;
+}
+.gear > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin: 16px 0;
+}
+.gear > div button {
+  background: white;
+  border: 1px solid #dbe4ef;
+  padding: 12px;
+  border-radius: 14px;
+  white-space: normal;
+  text-align: left;
+  font-size: 16px;
+}
+.gear img {
+  margin: 0;
+  width: 31%;
+  height: 92px;
+  mix-blend-mode: multiply;
+}
+.gear small {
+  display: block;
+  color: #567;
+  font-size: 12px;
+  font-weight: 450;
+  margin-top: 6px;
+}
+.gear svg {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.gear button[aria-pressed="true"],
+.gear > div button:hover {
+  background: #e6f2ff;
+  border-color: #2681ff;
+}
+.gear a {
+  display: inline-block;
+  color: #165ab5;
+  text-decoration: none;
+  padding: 9px 12px;
+  background: #eef5ff;
+  border-radius: 8px;
+  margin: 4px;
+  font-size: 14px;
+}
+@media (max-width: 1100px) {
+  .gear > div {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 620px) {
+  .gear > div button {
+    display: block;
+    font-size: 14px;
+  }
+  .gear img {
+    width: 100%;
+    height: 86px;
+  }
+  .gear svg {
+    display: none;
+  }
+}
+.chargerFinder > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 16px;
+}
+.chargerFinder select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  background: white;
+}
+.chargerFinder button {
+  display: inline-flex;
+  margin: 12px;
+}
+.chargerFinder label {
+  font-weight: 650;
+  font-size: 14px;
+}
+.chargerFinder p {
+  color: #50627a;
+}
+.chargerFinder a {
+  background: #ddf8ec;
+  color: #075c3b;
+}

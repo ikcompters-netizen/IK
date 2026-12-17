@@ -1,3 +1,6 @@
+import { chargerMatch } from "./Chargers";
+import Accessories from "./Accessories";
+import { accessories, accessory } from "./catalog.mjs";
 import { productPath, currentRoute, metadata } from "./product";
 import { Portal } from "./Business";
 import { MessageCircle } from "lucide-react";
@@ -130,10 +133,14 @@ function App() {
       document.querySelector("main").scrollIntoView({ behavior: "smooth" }),
     );
   }
+  const laptops = products.filter((p) => !accessory(p)),
+    gear = accessories.includes(filter) || filter === "Accessories";
   const home = !filter && !query;
   let list = products.filter(
     (p) =>
+      (!accessory(p) || gear || !filter || filter === "Wishlist") &&
       (!filter ||
+        (filter === "Accessories" && accessory(p)) ||
         filter == "All Laptops" ||
         (filter.startsWith("Under Rs.") &&
           p.price <= parseInt(filter.slice(10)) * 1000) ||
@@ -141,13 +148,25 @@ function App() {
         p.name.toLowerCase().startsWith(filter.toLowerCase()) ||
         (filter == "Wishlist" && wish.includes(key(p))) ||
         (filter == "Budget" && p.price <= 150000)) &&
+      (filter !== "Laptop chargers" || chargerMatch(p, limits)) &&
       (home ||
         ((!limits.Brand || p.name.split(" ")[0] === limits.Brand) &&
           (!limits.Condition || p.condition === limits.Condition) &&
-          (!limits.Use || p.category === limits.Use) &&
+          (!limits.Category || p.category === limits.Category) &&
           (!limits.max || p.price <= +limits.max) &&
           (!limits.min || p.price >= +limits.min))) &&
-      (p.name + " " + p.spec).toLowerCase().includes(query.toLowerCase()),
+      (
+        p.name +
+        " " +
+        p.spec +
+        " " +
+        p.category +
+        " " +
+        Object.values(p.details || {}).join(" ") +
+        (p.category === "Mice" ? " mouse" : "")
+      )
+        .toLowerCase()
+        .includes(query.toLowerCase()),
   );
   if (sort) list.sort((a, b) => sort * (a.price - b.price));
   return (
@@ -186,7 +205,7 @@ function App() {
               Q(e.target.value);
               F("");
             }}
-            placeholder="Search by brand, model or processor..."
+            placeholder="Search laptops, chargers, cables, mice and keyboards…"
           />
           {query && (
             <div className="suggest">
@@ -224,6 +243,8 @@ function App() {
           <button onClick={() => shop("All Laptops")}>
             <Menu /> All Laptops
           </button>
+          <button onClick={() => shop("Accessories")}>Accessories</button>
+          <button onClick={() => shop("Laptop chargers")}>Chargers</button>
           <button onClick={() => M("Brands")}>
             Shop by Brand <ChevronDown />
           </button>
@@ -259,7 +280,14 @@ function App() {
           money={money}
           shop={shop}
           related={products
-            .filter((p) => p.id !== current.id && p.stock !== 0)
+            .filter(
+              (p) =>
+                p.id !== current.id &&
+                p.stock !== 0 &&
+                (accessory(current)
+                  ? p.category === current.category
+                  : !accessory(p)),
+            )
             .sort(
               (a, b) =>
                 Math.abs(a.price - current.price) -
@@ -279,7 +307,7 @@ function App() {
         </Page>
       ) : (
         <>
-          {home && <Welcome products={products} shop={shop} />}
+          {home && <Welcome products={laptops} shop={shop} />}
           <section className="brands">
             {brands.map((x, i) => (
               <button key={x} aria-label={x} onClick={() => shop(x)}>
@@ -300,6 +328,14 @@ function App() {
           </section>
           <main>
             <section>
+              {(home || gear) && (
+                <Accessories
+                  shop={shop}
+                  filter={filter}
+                  limits={limits}
+                  update={L}
+                />
+              )}
               {!home && (
                 <div className="refine">
                   <strong>{list.length} matches</strong>
@@ -308,7 +344,7 @@ function App() {
                       ...new Set(products.map((p) => p.name.split(" ")[0])),
                     ],
                     Condition: ["New", "Used"],
-                    Use: cats,
+                    Category: [...cats, ...accessories],
                   }).map(([label, options]) => (
                     <select
                       key={label}
@@ -356,92 +392,101 @@ function App() {
                   </div>
                 </div>
               )}
-              {(home ? ["Latest arrivals", "Used", "New", "Gaming"] : [""]).map(
-                (group) => {
-                  const items = !home
-                    ? list
+              {(home
+                ? ["Latest arrivals", "Accessories", "Used", "New", "Gaming"]
+                : [""]
+              ).map((group) => {
+                const items = !home
+                  ? list
+                  : group === "Accessories"
+                    ? products.filter(accessory).slice(0, 4)
                     : group === "Latest arrivals"
-                      ? [...list].reverse().slice(0, 4)
-                      : list.filter((p) => matches(p, group)).slice(0, 4);
-                  if (home && !items.length) return null;
-                  return (
-                    <div key={group} className="collection">
-                      <header>
-                        <h2>
-                          {home
-                            ? group +
-                              (group === "Latest arrivals" ? "" : " laptops")
-                            : query
-                              ? "Search results"
-                              : filter}
-                        </h2>
-                        {home ? (
-                          <button
-                            onClick={() =>
-                              shop(
-                                group === "Latest arrivals"
-                                  ? "All Laptops"
-                                  : group,
-                              )
-                            }
+                      ? [...laptops].reverse().slice(0, 4)
+                      : laptops.filter((p) => matches(p, group)).slice(0, 4);
+                if (home && !items.length) return null;
+                return (
+                  <div key={group} className="collection">
+                    <header>
+                      <h2>
+                        {home
+                          ? group +
+                            (["Latest arrivals", "Accessories"].includes(group)
+                              ? ""
+                              : " laptops")
+                          : query
+                            ? "Search results"
+                            : filter}
+                      </h2>
+                      {home ? (
+                        <button
+                          onClick={() =>
+                            shop(
+                              group === "Latest arrivals"
+                                ? "All Laptops"
+                                : group,
+                            )
+                          }
+                        >
+                          View all <ArrowRight />
+                        </button>
+                      ) : (
+                        <>
+                          {" "}
+                          <select
+                            onChange={(e) => T(+e.target.value)}
+                            value={sort}
                           >
-                            View all <ArrowRight />
+                            <option value="0">Featured</option>
+                            <option value="1">Lowest price</option>
+                            <option value="-1">Highest price</option>
+                          </select>
+                          <button onClick={() => shop()}>Reset</button>
+                        </>
+                      )}
+                    </header>{" "}
+                    <div className="grid">
+                      {items.map((p) => (
+                        <article key={p.id}>
+                          <button className="heart" onClick={() => like(p)}>
+                            <Heart
+                              fill={wish.includes(key(p)) ? "red" : "none"}
+                            />
                           </button>
-                        ) : (
-                          <>
-                            {" "}
-                            <select
-                              onChange={(e) => T(+e.target.value)}
-                              value={sort}
+                          <em className={p.condition}>{p.condition}</em>
+                          <a
+                            className="product"
+                            href={productPath(p)}
+                            style={{ textDecoration: "none" }}
+                          >
+                            <img alt={p.name} src={p.photo} />
+                            <img className="rear" src={p.rear || p.photo} />
+                            <h3>{p.name}</h3>
+                            {p.stock === 0
+                              ? "Sold out"
+                              : p.stock > 0
+                                ? `${p.stock} in stock`
+                                : "Check stock"}
+                            <br />
+                            {p.spec}
+                            <br />
+                            {accessory(p) ? p.category : "8GB RAM • 256GB SSD"}
+                          </a>
+                          <header>
+                            <strong>{money(p.price)}</strong>
+                            <button
+                              onClick={() => {
+                                location.href = productPath(p);
+                              }}
                             >
-                              <option value="0">Featured</option>
-                              <option value="1">Lowest price</option>
-                              <option value="-1">Highest price</option>
-                            </select>
-                            <button onClick={() => shop()}>Reset</button>
-                          </>
-                        )}
-                      </header>{" "}
-                      <div className="grid">
-                        {items.map((p) => (
-                          <article key={p.id}>
-                            <button className="heart" onClick={() => like(p)}>
-                              <Heart
-                                fill={wish.includes(key(p)) ? "red" : "none"}
-                              />
+                              {accessory(p) ? "View details" : "Configure"} →
                             </button>
-                            <em className={p.condition}>{p.condition}</em>
-                            <a className="product" href={productPath(p)} style={{textDecoration:"none"}}>
-                              <img alt={p.name} src={p.photo} />
-                              <img className="rear" src={p.rear || p.photo} />
-                              <h3>{p.name}</h3>
-                              {p.stock === 0
-                                ? "Sold out"
-                                : p.stock > 0
-                                  ? `${p.stock} in stock`
-                                  : "Check stock"}
-                              <br />
-                              {p.spec}
-                              <br />
-                              8GB RAM • 256GB SSD
-                            </a>
-                            <header>
-                              <strong>{money(p.price)}</strong>
-                              <button
-                                onClick={() => {
-                                  location.href = productPath(p);
-                                }}
-                              >
-                                Configure →
-                              </button>
-                            </header>
-                          </article>
-                        ))}
-                      </div>
+                          </header>
+                        </article>
+                      ))}
                     </div>
-                  );
-                },
-              )}
+                  </div>
+                );
+              })}
               {!list.length && (
                 <p>
                   {failed
@@ -450,7 +495,7 @@ function App() {
                       ? "Loading laptops…"
                       : products.length
                         ? "No matches."
-                        : "No laptops are currently listed."}{" "}
+                        : "No products are currently listed."}{" "}
                   <a href="https://wa.me/923459494129">Ask us on WhatsApp</a> or{" "}
                   <button onClick={() => shop("All Laptops")}>
                     Browse all
@@ -459,7 +504,7 @@ function App() {
               )}
               {home && (
                 <More
-                  products={products}
+                  products={laptops}
                   code={key}
                   money={money}
                   shop={shop}
@@ -501,10 +546,10 @@ function App() {
             {modal == "Support" && <Contact />}
             {modal == "Support" && (
               <p>
-                We deliver laptops across Pakistan. Select a laptop and check
-                out with your delivery address and phone number. Orders are
-                confirmed by phone before dispatch. Confirm payment details with
-                the shop before sending funds.
+                We deliver across Pakistan. Select a product and check out with
+                your delivery address and phone number. Orders are confirmed by
+                phone before dispatch. Confirm payment details with the shop
+                before sending funds.
               </p>
             )}
 

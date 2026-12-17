@@ -11,6 +11,10 @@
     {
       "source": "/laptops/:slug",
       "destination": "/index.html"
+    },
+    {
+      "source": "/accessories/:slug",
+      "destination": "/index.html"
     }
   ],
   "headers": [

@@ -225,6 +225,7 @@ export function Business({ db, orders, products }) {
                 ))}
               </select>
               <select name="ram">
+                <option value="0">Accessory</option>
                 <option value="8">8 GB</option>
                 <option value="16">16 GB</option>
               </select>
@@ -287,8 +288,7 @@ export function Business({ db, orders, products }) {
                   {kind === "Purchase cost"
                     ? products.find((p) => String(p.id) === r.info.name)?.name +
                       " " +
-                      r.info.ram +
-                      "GB"
+                      (r.info.ram === "0" ? "Accessory" : r.info.ram + "GB")
                     : r.info.name}{" "}
                   {r.info.amount && cash(r.info.amount)}
                   <small>
