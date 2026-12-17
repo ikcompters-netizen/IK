@@ -40,14 +40,12 @@ const db = createClient(
   money = (n) => "Rs. " + n.toLocaleString("en-US");
 function App() {
   const [data, D] = state(null),
-    [modal, M] = state((["/admin", "/admin/"].includes(location.pathname) || location.hash === "#/admin") ? "Admin" : ""),
+    [modal, M] = state(""),
     [filter, F] = state(""),
     [query, Q] = state(""),
     [route, routeTo] = state(location.hash),
     [cart, C] = state(JSON.parse(localStorage.cart || "{}")),
     [wish, W] = state(JSON.parse(localStorage.wish || "[]")),
-    [admin, A] = state(false),
-    [orders, O] = state([]),
     [sort, T] = state(0),
     [busy, B] = state(false);
   useEffect(() => {
@@ -62,25 +60,16 @@ function App() {
   async function load() {
     let { data } = await db.from("ik_products").select().order("id");
     D(data);
-    if (admin)
-      O(
-        (
-          await db
-            .from("ik_orders")
-            .select()
-            .order("created", { ascending: false })
-        ).data || [],
-      );
   }
   useEffect(() => {
     load();
-  }, [admin]);
+  }, []);
   useEffect(() => {
     localStorage.cart = JSON.stringify(cart);
     localStorage.wish = JSON.stringify(wish);
   }, [cart, wish]);
   const live = data?.length,
-    products = live ? data : demo,
+    products = live ? data.filter((p) => p.published !== false) : demo,
     key = (p) => (live ? "p" : "d") + p.id + (p.ram ? "-" + p.ram : ""),
     current = products.find((p) => route === "#/laptop/" + key(p)),
     bag = products.flatMap(variants).filter((p) => cart[key(p)]),
@@ -478,13 +467,7 @@ function App() {
             <button style={{ float: "right" }} onClick={() => M("")}>
               <X />
             </button>
-            <h2>
-              {typeof modal == "string"
-                ? modal
-                : modal.edit
-                  ? "Laptop details"
-                  : "Laptop"}
-            </h2>
+            <h2>{modal}</h2>
             {modal == "Brands" &&
               brands.map((x) => (
                 <button key={x} onClick={() => shop(x)}>
@@ -546,162 +529,23 @@ function App() {
                 )}
               </>
             )}
-            {modal == "Admin" &&
-              (admin ? (
-                <>
-                  <button
-                    onClick={() => {
-                      db.auth.signOut();
-                      A(false);
-                      M("");
-                    }}
-                  >
-                    Sign out
-                  </button>
-                  <details>
-                    <summary
-                      style={{
-                        position: "static",
-                        cursor: "pointer",
-                        margin: "16px 0",
-                      }}
-                    >
-                      Change admin password
-                    </summary>
-                    <form
-                      onSubmit={async (e) => {
-                        e.preventDefault();
-                        const form = e.currentTarget;
-                        const { password, confirm } = Object.fromEntries(
-                          new FormData(form),
-                        );
-                        if (password !== confirm)
-                          return alert("Passwords do not match");
-                        const { error } = await db.auth.updateUser({
-                          password,
-                        });
-                        if (error) return alert(error.message);
-                        form.reset();
-                        alert(
-                          "Password updated. Save your new password securely.",
-                        );
-                      }}
-                    >
-                      <input
-                        type="password"
-                        name="password"
-                        required
-                        minLength={16}
-                        maxLength={72}
-                        autoComplete="new-password"
-                        placeholder="New password (16+ characters)"
-                      />
-                      <input
-                        type="password"
-                        name="confirm"
-                        required
-                        autoComplete="new-password"
-                        placeholder="Confirm password"
-                      />
-                      <button>Update password</button>
-                    </form>
-                  </details>
-                  <button className="blue" onClick={() => M({ edit: {} })}>
-                    Add laptop
-                  </button>
-                  {data?.map((p) => (
-                    <header key={p.id}>
-                      {p.name}
-                      <button onClick={() => M({ edit: p })}>Edit</button>
-                      <button
-                        onClick={() =>
-                          confirm("Delete laptop?") &&
-                          save(
-                            db.from("ik_products").delete().eq("id", p.id),
-                            () => {},
-                          )
-                        }
-                      >
-                        Delete
-                      </button>
-                    </header>
-                  ))}
-                  <Reviews db={db} />
-                  <h3>Orders ({orders.length})</h3>
-                  {orders.map((o) => (
-                    <article key={o.id}>
-                      {o.id}
-                      <p>
-                        {o.customer} · {o.phone} · {o.address}
-                      </p>
-                      {o.items.map((i, j) => (
-                        <p key={j}>
-                          {String(i?.name)} × {String(i?.qty)}
-                        </p>
-                      ))}
-                      <select
-                        value={o.status}
-                        onChange={(e) =>
-                          save(
-                            db
-                              .from("ik_orders")
-                              .update({ status: e.target.value })
-                              .eq("id", o.id),
-                            () => {},
-                          )
-                        }
-                      >
-                        {[
-                          "Pending",
-                          "Confirmed",
-                          "Shipped",
-                          "Delivered",
-                          "Cancelled",
-                        ].map((x) => (
-                          <option key={x}>{x}</option>
-                        ))}
-                      </select>
-                    </article>
-                  ))}
-                </>
-              ) : (
-                form(
-                  ["email", "password"],
-                  async (v) => {
-                    let { data, error } = await db.auth.signInWithPassword(v);
-                    if (data.user?.app_metadata.ik_role == "admin") A(true);
-                    else {
-                      db.auth.signOut();
-                      alert(error?.message || "Admin access required");
-                    }
-                  },
-                  "Sign in",
-                )
-              ))}
-            {modal.edit &&
-              form(
-                [
-                  "name",
-                  "spec",
-                  "price",
-                  "price16",
-                  "photo",
-                  "rear",
-                  "category",
-                  "condition",
-                ],
-                (v) =>
-                  save(
-                    db.from("ik_products").upsert({ ...modal.edit, ...v }),
-                    () => M("Admin"),
-                  ),
-                "Save laptop",
-                modal.edit,
-              )}
           </div>
         </div>
       )}
     </>
   );
 }
-createRoot(document.querySelector("#root")).render(<App />);
+import Admin from "./Admin";
+function Root() {
+  const path = () =>
+    location.pathname.replace(/\/$/, "") === "/admin" ||
+    location.hash === "#/admin";
+  const [admin, set] = state(path);
+  useEffect(() => {
+    const sync = () => set(path());
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+  return admin ? <Admin db={db} money={money} demo={demo} /> : <App />;
+}
+createRoot(document.querySelector("#root")).render(<Root />);

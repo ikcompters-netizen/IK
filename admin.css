@@ -1,0 +1,271 @@
+.ops {
+  min-height: 100vh;
+  background: #f3f6fb;
+  display: grid;
+  grid-template-columns: 242px minmax(0, 1fr);
+  font-size: 14px;
+  color: #142744;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.ops.authBox {
+  display: grid;
+  grid-template-columns: 1fr;
+  place-items: center;
+  background: linear-gradient(135deg, #08162e, #114981);
+}
+.authBox form,
+.ops .box,
+.ops .stats button {
+  background: white;
+  padding: 26px;
+  border-radius: 16px;
+  border: 1px solid #dee6f2;
+  box-shadow: 0 5px 22px #183b6306;
+}
+.authBox form {
+  width: min(92vw, 420px);
+  padding: 36px;
+}
+.ops .side {
+  background: #081b36;
+  color: #d5e1f4;
+  padding: 30px 18px;
+}
+.ops .brandMark {
+  display: flex;
+  align-items: center;
+  font-size: 23px;
+  letter-spacing: -1px;
+  font-weight: 800;
+  gap: 9px;
+}
+.ops .brandMark img {
+  width: 41px;
+  height: 41px;
+  margin: 0;
+}
+.ops .side img {
+  filter: brightness(0) invert(1);
+}
+.ops button,
+.ops a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 9px;
+  padding: 11px 14px;
+  color: #175dc5;
+  font-weight: 600;
+  text-decoration: none;
+  justify-content: center;
+}
+.ops .side button,
+.ops .side a {
+  color: inherit;
+  justify-content: start;
+  width: 100%;
+  margin: 6px 0;
+}
+.ops button:hover,
+.ops a:hover {
+  background: #dceaff;
+  color: #11335c;
+}
+.ops .primary,
+.ops .active,
+.ops .side .active {
+  color: white;
+  background: #155de3;
+}
+.ops .primary:hover {
+  background: #0643ad;
+}
+.ops button:disabled {
+  opacity: 0.55;
+}
+.ops small {
+  display: block;
+  color: #667992;
+  font-size: 12px;
+  margin: 4px 0;
+}
+.ops .side small {
+  margin: 44px 12px 18px;
+  color: #84a1c6;
+  letter-spacing: 1.6px;
+  font-size: 10px;
+}
+.ops .desk {
+  padding: clamp(16px, 4vw, 62px);
+  width: 100%;
+  max-width: 1500px;
+  margin: auto;
+  margin-top: 0;
+}
+.ops header,
+.ops .bar,
+.ops .line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 26px;
+}
+.ops header > div,
+.ops .line > div {
+  flex: 1;
+  min-width: 150px;
+}
+.ops h1 {
+  font-size: 32px;
+  letter-spacing: -1.4px;
+  margin: 0;
+}
+.authBox h1 {
+  margin: 20px 0;
+}
+.ops h2 {
+  font-size: 20px;
+  letter-spacing: -0.5px;
+  margin: 0 0 18px;
+}
+.ops .stats,
+.ops .editGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.ops .stats button {
+  display: block;
+  text-align: left;
+  color: #50617b;
+  white-space: normal;
+  padding: 20px;
+}
+.ops .stats strong {
+  display: block;
+  font-size: 26px;
+  letter-spacing: -1px;
+  color: #112648;
+  margin-top: 10px;
+}
+.ops .box {
+  margin: 20px 0;
+}
+.ops .editGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ops input,
+.ops select {
+  display: block;
+  background: white;
+  padding: 12px;
+  border: 1px solid #ced9e8;
+  border-radius: 8px;
+  max-width: 100%;
+}
+.ops label {
+  display: block;
+  font-weight: 600;
+  margin: 14px 0;
+  text-transform: capitalize;
+}
+.ops label input,
+.ops label select,
+.ops.authBox .primary {
+  width: 100%;
+  margin-top: 8px;
+  font-weight: 400;
+}
+.ops .bar input {
+  flex: 1;
+  min-width: 155px;
+}
+.ops .line,
+.ops details {
+  border-top: 1px solid #e5ebf3;
+  margin: 0;
+  padding: 14px 0;
+}
+.ops .box img {
+  width: 78px;
+  height: 56px;
+  object-fit: contain;
+  margin: 0;
+}
+.ops summary {
+  position: static;
+  justify-content: space-between;
+  cursor: pointer;
+  flex-wrap: wrap;
+}
+.ops summary span,
+.ops .good {
+  background: #def6ed;
+  color: #09654c;
+  padding: 6px 12px;
+  border-radius: 8px;
+}
+.ops .danger,
+.ops .bad {
+  color: #b62643;
+}
+.ops .bad {
+  background: #ffedf0;
+  padding: 12px;
+}
+.ops .side a {
+  margin-top: 45px;
+}
+@media (max-width: 1000px) {
+  .ops {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+  .ops.authBox {
+    grid-template-rows: 1fr;
+  }
+  .ops .side {
+    display: flex;
+    overflow: auto;
+    align-items: center;
+    padding: 8px;
+    white-space: nowrap;
+  }
+  .ops .side small {
+    display: none;
+  }
+  .ops .side a,
+  .ops .side button {
+    margin: 0;
+    width: auto;
+  }
+  .ops .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ops .desk {
+    min-width: 0;
+  }
+  .ops .side {
+    min-width: 0;
+  }
+}
+@media (max-width: 620px) {
+  .ops .editGrid {
+    grid-template-columns: 1fr;
+  }
+  .ops .box,
+  .ops .stats button {
+    padding: 15px;
+  }
+  .ops .stats strong {
+    font-size: 20px;
+  }
+  .ops button {
+    padding: 9px;
+  }
+  .ops h1 {
+    font-size: 26px;
+  }
+}
