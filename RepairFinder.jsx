@@ -53,16 +53,64 @@ for (const name of [
   "Dell G15 5530",
 ])
   models.push({ name });
-const clean = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+const fixed = "Soldered memory — no RAM slots";
+group(
+  "Microsoft Surface Pro",
+  "7|7+|8|9",
+  206,
+  fixed,
+  "Check model for removable M.2 2230 SSD",
+);
+group(
+  "Microsoft Surface Pro",
+  "5|6",
+  54,
+  fixed,
+  "Onboard storage — use an external SSD",
+);
+group(
+  "Microsoft Surface Pro",
+  "3|4",
+  52,
+  fixed,
+  "Confirm storage configuration with technician",
+);
+const clean = (s) =>
+  s
+    .replace(/\+/g, "plus")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
 const ask = (text) =>
   "https://wa.me/923459494129?text=" +
   encodeURIComponent("Please check " + text + " at IK Computers.");
 export default function RepairFinder({ products }) {
   const [query, set] = useState("");
-  const q = clean(query);
+  const term = query
+    .toLowerCase()
+    .replace(/chargers?|adapters?|laptop charger|power supply/g, " ")
+    .trim();
+  const q = clean(term.replace(/\+/g, "plus"));
+  const results =
+    q.length < 2
+      ? []
+      : products.filter(
+          (p) =>
+            p.category === "Laptop chargers" &&
+            term
+              .replace(/surface\s*pro/i, "surface")
+              .split(/\s+/)
+              .every((word) =>
+                clean(
+                  [p.name, ...Object.values(p.details || {})].join(" "),
+                ).includes(clean(word)),
+              ),
+        );
   const matches = q ? models.filter((m) => clean(m.name).includes(q)) : [];
   const model =
-    matches.find((m) => clean(m.name) === q) ||
+    matches.find(
+      (m) =>
+        clean(m.name) === q || clean(m.name).replace(/^microsoft/, "") === q,
+    ) ||
     (matches.length === 1 && clean(matches[0].name).endsWith(q) && q.length >= 4
       ? matches[0]
       : null);
@@ -103,7 +151,9 @@ export default function RepairFinder({ products }) {
               ? "Try a model:"
               : matches.length
                 ? "Select your exact model:"
-                : "No matching profile. Check the model code on the underside label."}
+                : results.length
+                  ? "Related chargers — verify fit before ordering."
+                  : "No matching profile. Check the model code on the underside label."}
             {(q
               ? matches
               : [
@@ -112,7 +162,7 @@ export default function RepairFinder({ products }) {
                   models.find((m) => m.name.endsWith("T480")),
                 ]
             )
-              .slice(0, 8)
+              .slice(0, 16)
               .map((m) => (
                 <button key={m.name} onClick={() => set(m.name)}>
                   {m.name}
@@ -123,6 +173,20 @@ export default function RepairFinder({ products }) {
                 Ask a technician ↗
               </a>
             )}
+          </div>
+        )}
+        {!model && results.length > 0 && (
+          <div className="repairChoices">
+            <b>Catalogue matches · not confirmed fits</b>
+            {results.map((p) => (
+              <a key={p.id} href={productPath(p)}>
+                {p.name} ·{" "}
+                {p.price
+                  ? `Rs. ${p.price.toLocaleString("en-PK")}`
+                  : "Ask for price"}
+                {p.stock === 0 ? " · Out of stock" : ""} ↗
+              </a>
+            ))}
           </div>
         )}
         {model && (

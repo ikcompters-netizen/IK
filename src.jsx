@@ -86,7 +86,20 @@ function App() {
       .eq("published", true)
       .order("id");
     fail(!!error);
-    D(data || []);
+    D(
+      (data || []).map((p) =>
+        ((p.category === "Video cables" &&
+          ((p.id >= 155 && p.id <= 170 && p.id !== 159) ||
+            [194, 195, 196].includes(p.id))) ||
+          (p.category === "Keyboards" &&
+            ((p.id >= 181 && p.id <= 190) || [199, 200].includes(p.id))) ||
+          (p.category === "Mice" &&
+            ((p.id >= 171 && p.id <= 180) || [197, 198].includes(p.id)))) &&
+        /^\/(gear\/|cable\.jpg$|keyboard\.jpg$|mouse\.jpg$)/.test(p.photo)
+          ? { ...p, photo: `/gear/${p.id}.jpg` }
+          : p,
+      ),
+    );
   }
   useEffect(() => {
     load();
