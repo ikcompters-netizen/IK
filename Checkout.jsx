@@ -69,7 +69,10 @@ function Pin({ pin, set }) {
           Use my location
         </button>
       </header>
-      <p>Tap the map or use GPS, then drag the pin to your entrance.</p>
+      <p>
+        Tap the map or use GPS. Your pin is sent to OpenStreetMap to find the
+        address.
+      </p>
       <div className="deliveryMap" ref={node} />
       <p aria-live="polite">
         {note}{" "}
@@ -110,6 +113,78 @@ export default function Checkout({
     [busy, B] = useState(false),
     [receipt, R] = useState(""),
     [phone, P] = useState("");
+  const [lookup, status] = useState("");
+  const city = useRef(null),
+    street = useRef(null);
+  const previous = useRef({ city: "", street: "" });
+  useEffect(() => {
+    if (!pin || !city.current || !street.current) return;
+    const controller = new AbortController();
+    status("Finding your address…");
+    const timer = setTimeout(async () => {
+      const timeout = setTimeout(() => controller.abort(), 8000);
+      try {
+        const params = new URLSearchParams({
+          format: "jsonv2",
+          lat: pin.lat,
+          lon: pin.lng,
+          addressdetails: 1,
+          "accept-language": "en",
+        });
+        const response = await fetch(
+          "https://nominatim.openstreetmap.org/reverse?" + params,
+          { signal: controller.signal },
+        );
+        if (!response.ok) throw Error();
+        const { address: a } = await response.json();
+        if (!a || controller.signal.aborted) throw Error();
+        const town =
+          a.city || a.town || a.village || a.municipality || a.county;
+        const line = [
+          ...new Set(
+            [
+              a.house_number,
+              a.building,
+              a.road || a.pedestrian || a.footway,
+              a.neighbourhood,
+              a.suburb,
+              a.city_district,
+            ].filter((x) => x && x !== town),
+          ),
+        ].join(", ");
+        for (const [key, input, value] of [
+          ["city", city.current, town],
+          ["street", street.current, line],
+        ]) {
+          if (
+            input &&
+            (!input.value || input.value === previous.current[key])
+          ) {
+            input.value = value || "";
+            previous.current[key] = input.value;
+          }
+        }
+        status(
+          town && line
+            ? "Check the city and street above. Add your house or flat number if missing."
+            : "Only a partial address was found. Complete the fields above.",
+        );
+      } catch {
+        if (active)
+          status(
+            "Address lookup unavailable. Check or enter your city and street manually.",
+          );
+      } finally {
+        clearTimeout(timeout);
+      }
+    }, 600);
+    let active = true;
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [pin]);
   const id = useRef(crypto.randomUUID());
   async function submit(e) {
     e.preventDefault();
@@ -121,20 +196,18 @@ export default function Checkout({
     B(true);
     E("");
     try {
-      const { error } = await db
-        .from("ik_orders")
-        .insert({
-          ...values,
-          id: id.current,
-          latitude: pin.lat,
-          longitude: pin.lng,
-          items: bag.map((p) => ({
-            id: p.id,
-            price: p.price,
-            ram: p.ram,
-            qty: cart[code(p)],
-          })),
-        });
+      const { error } = await db.from("ik_orders").insert({
+        ...values,
+        id: id.current,
+        latitude: pin.lat,
+        longitude: pin.lng,
+        items: bag.map((p) => ({
+          id: p.id,
+          price: p.price,
+          ram: p.ram,
+          qty: cart[code(p)],
+        })),
+      });
       if (error) throw error;
       R(id.current);
       clear();
@@ -200,6 +273,7 @@ export default function Checkout({
               <label>
                 City
                 <input
+                  ref={city}
                   name="city"
                   required
                   minLength={2}
@@ -210,6 +284,7 @@ export default function Checkout({
               <label>
                 Street address
                 <input
+                  ref={street}
                   name="address"
                   autoComplete="street-address"
                   placeholder="House, street, area and landmark"
@@ -218,6 +293,7 @@ export default function Checkout({
                   maxLength={350}
                 />
               </label>
+              <p role="status">{lookup}</p>
               <Pin pin={pin} set={set} />
             </fieldset>
             <fieldset disabled={busy}>
