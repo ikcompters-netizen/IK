@@ -483,10 +483,6 @@ footer.storeEnd button {
 .slidePhoto img {
   animation: reveal 0.6s ease-out;
 }
-.showcase .slidePhoto img[src="/game.jpg"] {
-  object-fit: contain;
-  mix-blend-mode: multiply;
-}
 .slideButtons,
 .slideDots {
   position: absolute;
@@ -603,3 +599,16 @@ footer.storeEnd button {
 .shopLocations a:focus-visible {
   text-decoration: underline;
 }
+.showcase .slidePhoto {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: clamp(315px, 31vw, 445px);
+  padding: 20px 16px 76px;
+  background: linear-gradient(145deg,#fff 30%,#deedff);
+  color: #102954;
+  text-decoration: none;
+}
+.slidePhoto strong {padding-right: 108px; font-size: clamp(17px,1.55vw,23px);}
+.showcase .slidePhoto img {height:100%;min-height:0;object-fit:contain;mix-blend-mode:multiply;aspect-ratio:auto;}
+.showcase figcaption a {display:flex;align-items:center;gap:6px;color:#075ed6;text-decoration:none;}
+@media(max-width:600px){.showcase .slidePhoto{padding:16px 12px 56px}.slidePhoto strong{padding-right:98px}}
