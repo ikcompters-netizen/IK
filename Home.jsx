@@ -73,7 +73,7 @@ export function Welcome({ products, shop }) {
             </a>
           </div>
         </div>
-        <Slides products={products} shop={shop} />
+        <Slides products={products} />
       </section>
       <section className="trust">
         {[
@@ -344,18 +344,13 @@ export function StoreFooter({ shop, support }) {
     </footer>
   );
 }
-function Slides({ products, shop }) {
-  const slides = [
-    [
-      "counter.jpg",
-      products.length
-        ? `${products.length} laptops listed`
-        : "Browse catalogue",
-      "All Laptops",
-    ],
-    ["hero.jpg", "Explore MacBooks", "Apple"],
-    ["game.jpg", "Gaming laptops", "Gaming"],
-  ];
+const slides = [
+  ["hp", "HP EliteBook 850 G6"],
+  ["dell", "Dell Latitude 5410"],
+  ["lenovo", "Lenovo ThinkPad X1 Carbon Gen 10"],
+  ["apple", "Apple MacBook Air M5"],
+];
+function Slides({ products }) {
   const [index, set] = useState(0),
     [paused, pause] = useState(
       () => matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -363,10 +358,12 @@ function Slides({ products, shop }) {
     [hover, H] = useState(false);
   useEffect(() => {
     if (paused || hover) return;
-    const timer = setInterval(() => set((i) => (i + 1) % 3), 5500);
+    const timer = setInterval(() => set((i) => (i + 1) % slides.length), 5500);
     return () => clearInterval(timer);
   }, [paused, hover]);
-  const [file, label, category] = slides[index];
+  const [file, label] = slides[index];
+  const product = products.find(p => p.name.toLowerCase() === label.toLowerCase());
+  const href = product ? productPath(product) : wa(`I'm interested in the ${label}. Please confirm price and availability.`);
   return (
     <figure
       className="showcase"
@@ -374,19 +371,17 @@ function Slides({ products, shop }) {
       onMouseEnter={() => H(true)}
       onMouseLeave={() => H(false)}
     >
-      <button className="slidePhoto" onClick={() => shop(category)}>
-        <img key={file} src={"/" + file} alt={category} />
-      </button>
+      <a className="slidePhoto" href={href}>
+        <strong>{label}</strong>
+        <img key={file} src={`/slides/${file}.webp`} alt="" />
+      </a>
       <figcaption>
-        <button onClick={() => shop(category)}>
-          {label}
-          <ArrowRight />
-        </button>
+        <a href={href}>Shop Now <ArrowRight size={17} /></a>
       </figcaption>
       <div className="slideButtons">
         <button
           aria-label="Previous slide"
-          onClick={() => set((index + 2) % 3)}
+          onClick={() => set((index + slides.length - 1) % slides.length)}
         >
           <ChevronLeft />
         </button>
@@ -396,12 +391,12 @@ function Slides({ products, shop }) {
         >
           {paused ? <Play /> : <Pause />}
         </button>
-        <button aria-label="Next slide" onClick={() => set((index + 1) % 3)}>
+        <button aria-label="Next slide" onClick={() => set((index + 1) % slides.length)}>
           <ChevronRight />
         </button>
       </div>
       <div className="slideDots">
-        {slides.map(([name, , group], i) => (
+        {slides.map(([name, group], i) => (
           <button
             key={name}
             aria-label={"Show " + group}
