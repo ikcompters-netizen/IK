@@ -13,7 +13,7 @@
  * figure is worse than no page at all.
  */
 
-const CACHE = "ik-shell-v2";
+const CACHE = "ik-shell-v3";
 const OFFLINE = "/offline-shell";
 
 self.addEventListener("install", (event) => {

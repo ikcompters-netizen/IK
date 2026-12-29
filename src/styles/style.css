@@ -1,3 +1,8 @@
+/* Read by the shell to confirm that the stylesheet actually applied. */
+html {
+  --ik-css: 1;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -72,7 +77,11 @@ nav svg {
   letter-spacing: -1.6px;
   font-weight: 820;
 }
-.logo img { width: 1.65em; height: 1.65em; margin: 0; }
+.logo img {
+  width: 1.65em;
+  height: 1.65em;
+  margin: 0;
+}
 .search {
   flex: 1;
   max-width: 620px;

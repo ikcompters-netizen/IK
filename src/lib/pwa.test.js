@@ -25,14 +25,25 @@ describe("web app manifest", () => {
     expect(main).toContain("registration.update()");
   });
 
-  it("self-heals a cached shell that lost its stylesheet", () => {
+  it("self-heals a shell whose stylesheet did not apply", () => {
     const html = read("index.html");
-    expect(html).toContain('link[rel="stylesheet"]');
-    expect(html).toContain("link.sheet.cssRules.length");
+    expect(html).toContain('getPropertyValue("--ik-css")');
     expect(html).toContain("reg.unregister()");
     expect(html).toContain("caches.delete(key)");
     // The guard may only reload once per session.
     expect(html).toContain('sessionStorage.getItem("ik-recovered")');
+  });
+
+  it("carries its own stylesheet instead of depending on a separate file", () => {
+    expect(read("src/styles/style.css")).toContain("--ik-css: 1");
+
+    const script = read("scripts/inline-css.mjs");
+    expect(script).toContain('rel="stylesheet"');
+    expect(script).toContain("<style>");
+    expect(script).toContain("refused to inline");
+
+    // The Vite plugin is the guarantee: a custom build command cannot skip it.
+    expect(read("vite.config.js")).toContain("inlineEntryCssPlugin()");
   });
 
   it("tells browsers to revalidate the HTML document", () => {
