@@ -19,6 +19,28 @@ describe("web app manifest", () => {
     expect(manifest.icons.some((icon) => icon.sizes === "512x512")).toBe(true);
   });
 
+  it("registers with updateViaCache disabled", () => {
+    const main = read("src/main.jsx");
+    expect(main).toContain('updateViaCache: "none"');
+    expect(main).toContain("registration.update()");
+  });
+
+  it("self-heals a cached shell that lost its stylesheet", () => {
+    const html = read("index.html");
+    expect(html).toContain('link[rel="stylesheet"]');
+    expect(html).toContain("link.sheet.cssRules.length");
+    expect(html).toContain("reg.unregister()");
+    expect(html).toContain("caches.delete(key)");
+    // The guard may only reload once per session.
+    expect(html).toContain('sessionStorage.getItem("ik-recovered")');
+  });
+
+  it("tells browsers to revalidate the HTML document", () => {
+    const vercel = JSON.parse(read("vercel.json"));
+    const html = vercel.headers.find((rule) => rule.source === "/index.html");
+    expect(html.headers[0].value).toContain("must-revalidate");
+  });
+
   it("links from the HTML shell together with the apple touch icon", () => {
     const html = read("index.html");
     expect(html).toContain('rel="manifest" href="/manifest.webmanifest"');
@@ -36,8 +58,20 @@ describe("service worker", () => {
     expect(sw).toContain('url.pathname.startsWith("/assets/")');
   });
 
-  it("serves the cached shell when a navigation fails offline", () => {
-    expect(sw).toContain('caches.match("/index.html")');
+  it("never precaches HTML, so a deploy cannot strand visitors on dead assets", () => {
+    expect(sw).not.toContain("addAll");
+    expect(sw).not.toContain('caches.match("/index.html")');
+    // Navigations bypass the HTTP cache entirely.
+    expect(sw).toContain('cache: "no-store"');
+  });
+
+  it("keeps a copy of the last good page for offline use", () => {
+    expect(sw).toContain("OFFLINE");
+    expect(sw).toContain("cache.put(OFFLINE");
+  });
+
+  it("drops older caches on activation", () => {
+    expect(sw).toContain("if (key !== CACHE) await caches.delete(key)");
   });
 });
 
