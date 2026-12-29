@@ -1,4 +1,5 @@
 import { rmSync } from "node:fs";
+import { inlineEntryCssPlugin } from "./scripts/inline-css.mjs";
 
 export default {
   server: { host: "0.0.0.0", allowedHosts: [".e2b.app"] },
@@ -9,6 +10,9 @@ export default {
     chunkSizeWarningLimit: 800,
   },
   plugins: [
+    // The shell carries its own CSS so a cached document can never render
+    // unstyled against a newer asset set.
+    inlineEntryCssPlugin(),
     {
       name: "search-console",
       transformIndexHtml(html) {

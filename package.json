@@ -2,7 +2,7 @@
   "name": "ik-laptops",
   "version": "1.0.0",
   "private": true,
-  "description": "Storefront, checkout and shop admin for IK Laptops — new and used laptops in Lahore, Pakistan.",
+  "description": "Storefront, checkout and shop admin for IK Laptops \u2014 new and used laptops in Lahore, Pakistan.",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",

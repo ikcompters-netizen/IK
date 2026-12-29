@@ -148,14 +148,12 @@
           workers.then(clear).then(reload).catch(reload);
         }
         window.addEventListener("load", function () {
-          var link = document.querySelector('link[rel="stylesheet"]');
-          if (!link) return;
-          var applied = false;
-          try {
-            applied = !!link.sheet && link.sheet.cssRules.length > 0;
-          } catch (error) {
-            applied = !!link.sheet;
-          }
+          // The entry stylesheet is inlined, so probe a value it sets rather
+          // than a <link> element.
+          var applied =
+            getComputedStyle(document.documentElement)
+              .getPropertyValue("--ik-css")
+              .trim() === "1";
           if (!applied) recover();
         });
       })();
