@@ -1,0 +1,408 @@
+/* Catalogue discovery extras: ratings, low-stock badges, multi-select brand
+   filter, comparison tray and comparison table. Colours match style.css. */
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------------------------------------------------------------- ratings */
+
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #b26b00;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.rating span[aria-hidden="true"] {
+  display: inline-flex;
+  gap: 1px;
+}
+
+.rating small {
+  color: #5d6b85;
+}
+
+body.night .rating small {
+  color: #9fb0cc;
+}
+
+/* ------------------------------------------------------------ low stock */
+
+.grid article .lowStock {
+  position: absolute;
+  left: 12px;
+  top: 38px;
+  background: #fff1e6;
+  color: #a1410a;
+  border-radius: 5px;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  z-index: 2;
+}
+
+body.night .grid article .lowStock {
+  background: #4a2a12;
+  color: #ffcda8;
+}
+
+/* --------------------------------------------------------- compare toggle */
+
+.compareToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 6px 12px 10px;
+  padding: 4px 9px;
+  border: 1px solid #cfd9e8;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #34435f;
+}
+
+.compareToggle[aria-pressed="true"] {
+  border-color: #1564f5;
+  color: #1564f5;
+  background: #eef4ff;
+}
+
+body.night .compareToggle {
+  border-color: #33405a;
+  color: #c7d4e8;
+}
+
+body.night .compareToggle[aria-pressed="true"] {
+  background: #14243f;
+  border-color: #4b8bff;
+  color: #a9c8ff;
+}
+
+/* --------------------------------------------------------- brand picker */
+
+.refine .brandPicker {
+  position: relative;
+  border: 1px solid #d8e0ec;
+  border-radius: 7px;
+  padding: 6px 10px;
+  min-width: 150px;
+}
+
+.refine .brandPicker summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.refine .brandPicker summary::-webkit-details-marker {
+  display: none;
+}
+
+.refine .brandPicker fieldset {
+  border: 0;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: 240px;
+  overflow: auto;
+}
+
+.refine .brandPicker label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+}
+
+.refine .brandPicker input {
+  accent-color: #1564f5;
+}
+
+.refine .brandPicker button {
+  margin-top: 8px;
+  color: #1564f5;
+  font-size: 12px;
+}
+
+body.night .refine .brandPicker {
+  border-color: #33405a;
+}
+
+/* ----------------------------------------------------------- compare tray */
+
+.compareTray {
+  position: fixed;
+  left: 50%;
+  bottom: 74px;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(94%, 860px);
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #101b33;
+  color: white;
+  box-shadow: 0 12px 30px #101b3355;
+  flex-wrap: wrap;
+}
+
+.compareTrayLabel {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #93a7c7;
+}
+
+.compareTray ul {
+  display: flex;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1;
+  flex-wrap: wrap;
+}
+
+.compareTray li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff14;
+  border-radius: 7px;
+  padding: 4px 8px 4px 4px;
+  font-size: 12px;
+  max-width: 220px;
+}
+
+.compareTray li img {
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.compareTray li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compareTray li button,
+.compareTray > button:not(.blue) {
+  color: #c7d4e8;
+}
+
+.compareTray > button:not(.blue) {
+  font-size: 12px;
+}
+
+.compareTray .blue {
+  padding: 8px 14px;
+  border-radius: 7px;
+}
+
+@media (max-width: 640px) {
+  .compareTray {
+    bottom: 62px;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .compareTray li span {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------- compare table */
+
+.comparePanel {
+  width: min(96%, 980px);
+  max-height: 86vh;
+  overflow: auto;
+}
+
+.compareScroll {
+  overflow-x: auto;
+}
+
+.compareTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.compareTable th,
+.compareTable td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid #e6ecf5;
+  vertical-align: top;
+}
+
+.compareTable thead th {
+  font-size: 14px;
+}
+
+.compareTable thead th a {
+  display: block;
+  color: #1564f5;
+  text-decoration: none;
+  margin-bottom: 4px;
+}
+
+.compareTable tbody th {
+  font-weight: 500;
+  color: #5d6b85;
+  white-space: nowrap;
+}
+
+body.night .compareTable th,
+body.night .compareTable td {
+  border-color: #23304a;
+}
+
+body.night .compareTable tbody th {
+  color: #9fb0cc;
+}
+
+/* ------------------------------------------------------------ search list */
+
+.suggest button.active {
+  background: #eef4ff;
+}
+
+body.night .suggest button.active {
+  background: #16253c;
+}
+
+.suggestEmpty {
+  padding: 10px 12px;
+  font-size: 12px;
+  color: #5d6b85;
+}
+
+.suggestEmpty a {
+  color: #1564f5;
+}
+
+/* ---------------------------------------------------------- lazy loading */
+
+.loadingPage {
+  padding: 80px 0;
+  text-align: center;
+  color: #5d6b85;
+}
+
+body.night .loadingPage {
+  color: #9fb0cc;
+}
+
+/* --------------------------------------------------------- product page */
+
+.warrantyNote {
+  border: 1px solid #e6ecf5;
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin: 14px 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.warrantyNote a {
+  color: #1564f5;
+}
+
+body.night .warrantyNote {
+  border-color: #23304a;
+}
+
+/* --------------------------------------------------------------- a11y */
+
+.skipLink {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  background: #101b33;
+  color: white;
+  padding: 10px 16px;
+  border-radius: 0 0 8px 0;
+}
+
+.skipLink:focus {
+  left: 0;
+}
+
+:focus-visible {
+  outline: 3px solid #1564f5;
+  outline-offset: 2px;
+}
+
+main:focus {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* ------------------------------------------------- product questions */
+
+.questions {
+  margin-top: 28px;
+}
+
+.questions article {
+  border-bottom: 1px solid #e6ecf5;
+  padding: 10px 0;
+}
+
+.questions dl {
+  margin: 0;
+}
+
+.questions dt {
+  font-size: 12px;
+  color: #5d6b85;
+}
+
+.questions dd {
+  margin: 2px 0 10px;
+}
+
+.questions form {
+  display: grid;
+  gap: 8px;
+  max-width: 520px;
+}
+
+body.night .questions article {
+  border-color: #23304a;
+}
+
+body.night .questions dt {
+  color: #9fb0cc;
+}

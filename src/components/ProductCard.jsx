@@ -1,7 +1,8 @@
 import React from "react";
-import { Heart } from "lucide-react";
+import { Columns3, Heart } from "lucide-react";
 import { accessory, categoryLabel, productPath } from "../lib/catalog";
 import { memoryLabel } from "../lib/products";
+import Rating from "./Rating";
 
 const stockLine = (p) =>
   !p.price
@@ -12,7 +13,16 @@ const stockLine = (p) =>
         ? `${p.stock} in stock`
         : "Check stock";
 
-export default function ProductCard({ p, liked, onLike, money }) {
+export default function ProductCard({
+  p,
+  liked,
+  onLike,
+  money,
+  stats,
+  comparing,
+  onCompare,
+}) {
+  const lowStock = typeof p.stock === "number" && p.stock > 0 && p.stock <= 3;
   return (
     <article>
       <button
@@ -24,6 +34,11 @@ export default function ProductCard({ p, liked, onLike, money }) {
       >
         <Heart fill={liked ? "red" : "none"} />
       </button>
+      {lowStock && (
+        <em className="lowStock" aria-label={`Only ${p.stock} left in stock`}>
+          Only {p.stock} left
+        </em>
+      )}
       <em className={p.condition}>{p.condition}</em>
       <a
         className="product"
@@ -35,6 +50,7 @@ export default function ProductCard({ p, liked, onLike, money }) {
           <img className="rear" alt="" src={p.rear} loading="lazy" />
         )}
         <h3>{p.name}</h3>
+        <Rating rating={stats?.rating} reviews={stats?.reviews} />
         {stockLine(p)}
         <br />
         {p.spec}
@@ -47,6 +63,17 @@ export default function ProductCard({ p, liked, onLike, money }) {
           {accessory(p) ? "View details" : "Configure"} →
         </button>
       </header>
+      {!accessory(p) && (
+        <button
+          type="button"
+          className="compareToggle"
+          aria-pressed={comparing}
+          onClick={() => onCompare(p)}
+        >
+          <Columns3 size={14} />
+          {comparing ? "In comparison" : "Compare"}
+        </button>
+      )}
     </article>
   );
 }

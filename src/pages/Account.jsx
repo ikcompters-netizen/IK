@@ -3,6 +3,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { createPortal } from "react-dom";
 import Turnstile from "../components/Turnstile";
 import { verifyTurnstile } from "../lib/turnstile";
+import { formatDate } from "../lib/money";
 import "../styles/business.css";
 const cash = (n) => "Rs. " + Number(n).toLocaleString("en-PK"),
   sum = (o) => o.items.reduce((s, i) => s + i.price * i.qty, 0),
@@ -46,7 +47,21 @@ export function Invoice({ o }) {
                   <strong>{cash(i.price * i.qty)}</strong>
                 </header>
               ))}
-              <h3>Merchandise total: {cash(sum(o))}</h3>
+              <header>
+                <span>
+                  Delivery
+                  {Number(o.distance_km)
+                    ? ` (${Number(o.distance_km)} km)`
+                    : ""}
+                </span>
+                <strong>{cash(Number(o.delivery_fee) || 0)}</strong>
+              </header>
+              <h3>
+                Merchandise total: {cash(sum(o))} · Delivery:{" "}
+                {cash(Number(o.delivery_fee) || 0)} · Total:{" "}
+                {cash(sum(o) + (Number(o.delivery_fee) || 0))}
+              </h3>
+              {o.eta && <p>Estimated delivery: {formatDate(o.eta)}</p>}
               <p>
                 {o.payment} · {o.paid ? "Paid" : "Unpaid"} · {o.status}
               </p>
@@ -318,18 +333,35 @@ export function Portal({ db, route }) {
   const [user, U] = useState(null),
     [message, M] = useState(""),
     [orders, O] = useState([]),
+    [addresses, setAddresses] = useState([]),
     [requests, R] = useState([]),
     [offers, F] = useState([]),
     [result, S] = useState(null),
     [token, setToken] = useState(""),
     [attempt, retry] = useState(0),
     [busy, B] = useState(false);
+  async function cancel(order) {
+    if (
+      !confirm(
+        `Cancel order ${order.id.slice(0, 8)}? Stock is released immediately.`,
+      )
+    )
+      return;
+    const { error } = await db.rpc("ik_cancel_order", { p_ref: order.id });
+    M(error ? error.message : "Order cancelled");
+    load(user);
+  }
+
   async function track(id) {
     const { data } = await db.rpc("ik_track", { ref: id });
     S(data || { status: "Reference not found" });
   }
   async function load(u) {
     if (!u) return;
+    db.from("ik_addresses")
+      .select("id,label,city,address,latitude,longitude")
+      .order("created", { ascending: false })
+      .then(({ data }) => setAddresses(data || []));
     const [o, r, f] = await Promise.all([
       db.from("ik_orders").select().eq("buyer", u.id),
       db.from("ik_requests").select().eq("buyer", u.id),
@@ -431,9 +463,41 @@ export function Portal({ db, route }) {
               {orders.map((o) => (
                 <div key={o.id}>
                   {o.id} · {o.status} · {cash(sum(o))}
+                  {o.eta && <> · delivery by {formatDate(o.eta)}</>}
                   <Invoice o={o} />
+                  {["Pending", "Confirmed", "Inspected"].includes(o.status) && (
+                    <button type="button" onClick={() => cancel(o)}>
+                      Cancel order
+                    </button>
+                  )}
                 </div>
               ))}
+              <h3>Saved addresses</h3>
+              {addresses.length === 0 && (
+                <p>
+                  No saved addresses. Tick “Remember delivery details” at
+                  checkout while signed in and it appears here.
+                </p>
+              )}
+              {addresses.map((a) => (
+                <div key={a.id}>
+                  <strong>{a.label}</strong> · {a.address}, {a.city}
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const { error } = await db
+                        .from("ik_addresses")
+                        .delete()
+                        .eq("id", a.id);
+                      if (!error)
+                        setAddresses((old) => old.filter((x) => x.id !== a.id));
+                    }}
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+
               <h3>Service requests</h3>
               <form
                 onSubmit={async (e) => {

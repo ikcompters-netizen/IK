@@ -2,13 +2,24 @@ import { categoryLabel } from "../lib/catalog";
 import { accessory } from "../lib/catalog";
 import { productPath } from "../lib/product";
 import { storageOf, variants } from "../lib/products";
+import Rating from "../components/Rating";
 import React, { useState } from "react";
 import { ShoppingCart, MessageCircle } from "lucide-react";
 import "../styles/store.css";
 const quote = (text) =>
   "https://wa.me/923459494129?text=" +
   encodeURIComponent("Hello IK Computers, please quote " + text);
-export function Page({ p, add, money, shop, children, related }) {
+export function Page({
+  p,
+  add,
+  money,
+  shop,
+  children,
+  related,
+  stats,
+  comparing,
+  onCompare,
+}) {
   const [ram, R] = useState(accessory(p) ? 0 : 8),
     [image, I] = useState(p.photo),
     [memory, setMemory] = useState("16GB"),
@@ -25,15 +36,29 @@ export function Page({ p, add, money, shop, children, related }) {
             <img
               className="zoomPhoto"
               src={image}
-              alt={p.name}
+              alt={`${p.name}, full view`}
+              role="button"
+              tabIndex={0}
+              aria-label={`Open the full-size photo of ${p.name}`}
               onClick={() =>
                 window.open(image, "_blank", "noopener,noreferrer")
               }
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  window.open(image, "_blank", "noopener,noreferrer");
+                }
+              }}
             />
             <header>
-              {[p.photo, p.rear].filter(Boolean).map((url) => (
-                <button key={url} onClick={() => I(url)}>
-                  <img src={url} />
+              {[p.photo, p.rear].filter(Boolean).map((url, index, all) => (
+                <button
+                  key={url}
+                  onClick={() => I(url)}
+                  aria-pressed={image === url}
+                  aria-label={`Show photo ${index + 1} of ${all.length}`}
+                >
+                  <img src={url} alt="" />
                 </button>
               ))}
             </header>
@@ -43,6 +68,7 @@ export function Page({ p, add, money, shop, children, related }) {
               {p.condition} / {categoryLabel(p.category)}
             </small>
             <h1>{p.name}</h1>
+            <Rating rating={stats?.rating} reviews={stats?.reviews} />
             <p>{p.spec}</p>
             <h2>{item?.price ? money(item.price) : "Request a quote"}</h2>
             <p>
@@ -54,6 +80,19 @@ export function Page({ p, add, money, shop, children, related }) {
                     ? `${p.stock} available`
                     : "Confirm stock with the shop"}
             </p>
+            <div className="warrantyNote">
+              <strong>Warranty &amp; returns:</strong> returns only for faulty
+              items, exchanges accepted. Warranty length is confirmed on your
+              invoice — call or WhatsApp 0345 9494 129 with your order
+              reference.{" "}
+              <a
+                href="/return-policy.html"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Read the full returns &amp; warranty policy ↗
+              </a>
+            </div>
             {Object.entries(p.details || {}).map(([k, v]) =>
               k === "Video URL" ? (
                 /^https:\/\//.test(v) && (
@@ -163,6 +202,16 @@ export function Page({ p, add, money, shop, children, related }) {
                 </a>
               </>
             )}
+            {!accessory(p) && (
+              <button
+                type="button"
+                className="compareToggle"
+                aria-pressed={comparing}
+                onClick={() => onCompare(p)}
+              >
+                {comparing ? "In comparison" : "Add to comparison"}
+              </button>
+            )}
             <div className="productLinks">
               <button
                 onClick={async () => {
@@ -197,7 +246,7 @@ export function Page({ p, add, money, shop, children, related }) {
               <div>
                 {related.map((r) => (
                   <a key={r.id} href={productPath(r)}>
-                    <img src={r.photo} />
+                    <img src={r.photo} alt={r.name} loading="lazy" />
                     <div>
                       {r.name}
                       <strong>{money(r.price)}</strong>

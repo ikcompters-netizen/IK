@@ -10,7 +10,9 @@ import {
   RefreshCw,
   Settings as SettingsIcon,
   ShoppingBag,
+  MessageCircleQuestion,
   Star,
+  Ticket,
   Users,
 } from "lucide-react";
 import { categoryLabel } from "../lib/catalog";
@@ -25,6 +27,8 @@ import OrderList from "./OrderList";
 import Customers from "./Customers";
 import Reviews from "./Reviews";
 import Settings from "./Settings";
+import Coupons from "./Coupons";
+import Questions from "./Questions";
 import "../styles/admin.css";
 
 const tabs = [
@@ -35,6 +39,8 @@ const tabs = [
   "Reviews",
   "Settings",
   "Operations",
+  "Coupons",
+  "Questions",
 ];
 
 const icons = [
@@ -45,6 +51,8 @@ const icons = [
   Star,
   SettingsIcon,
   LayoutDashboard,
+  Ticket,
+  MessageCircleQuestion,
 ];
 
 export default function Admin() {
@@ -356,6 +364,10 @@ export default function Admin() {
         )}
 
         {tab === 6 && <Business db={db} orders={orders} products={products} />}
+
+        {tab === 7 && <Coupons db={db} run={run} busy={busy} />}
+
+        {tab === 8 && <Questions db={db} run={run} busy={busy} />}
 
         {tab === 5 && (
           <Settings

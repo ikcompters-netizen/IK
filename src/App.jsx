@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { MessageCircle } from "lucide-react";
 import { db } from "./lib/supabase";
 import { accessories, accessory } from "./lib/catalog";
@@ -8,22 +8,33 @@ import { money } from "./lib/money";
 import { read, write } from "./lib/localStore";
 import { cartCount, cartTotal } from "./lib/cart";
 import { chargerMatch } from "./components/Chargers";
+import { facetsFor, matchesFacets } from "./lib/specs";
+import { searchProducts, suggestProducts } from "./lib/search";
 import { useCatalog } from "./lib/useCatalog";
+import { useProductStats } from "./lib/useProductStats";
 import { Welcome, StoreFooter } from "./pages/Home";
 import { Page } from "./pages/Product";
-import Checkout from "./pages/Checkout";
-import { Portal } from "./pages/Account";
 import { Reviews } from "./pages/Experience";
-import RepairFinder from "./pages/RepairFinder";
+import Questions from "./components/Questions";
 import Storefront from "./pages/Storefront";
+import CompareTray, { COMPARE_LIMIT } from "./components/CompareTray";
+import CompareTable from "./components/CompareTable";
 import TopBar from "./components/TopBar";
 import Header from "./components/Header";
 import Nav from "./components/Nav";
 import MobileBar from "./components/MobileBar";
 import SiteModal from "./components/SiteModal";
 import BrandStrip from "./components/BrandStrip";
+import "./styles/storefront-extras.css";
+
+const Checkout = lazy(() => import("./pages/Checkout"));
+const Portal = lazy(() =>
+  import("./pages/Account").then((module) => ({ default: module.Portal })),
+);
+const RepairFinder = lazy(() => import("./pages/RepairFinder"));
 
 const brands = ["HP", "Dell", "Lenovo", "Apple", "ASUS", "Acer", "MSI"];
+const code = productKey;
 
 const initialTheme = () => {
   try {
@@ -33,19 +44,30 @@ const initialTheme = () => {
   }
 };
 
+/** Placeholder while a lazily loaded page arrives. */
+const Loading = ({ label }) => (
+  <main className="loadingPage" aria-live="polite">
+    {label}
+  </main>
+);
+
 export default function App() {
   const [dark, setDark] = useState(initialTheme);
   const [news, setNews] = useState("");
   const { products, loaded, failed } = useCatalog();
+  const stats = useProductStats();
   const [modal, setModal] = useState("");
   const [filter, setFilter] = useState("");
   const [query, setQuery] = useState("");
   const [route, routeTo] = useState(currentRoute);
   const [cart, setCart] = useState(() => read("cart", {}));
   const [wish, setWish] = useState(() => read("wish", []));
+  const [compare, setCompare] = useState(() => read("compare", []));
   const [sort, setSort] = useState(0);
   const [limits, setLimits] = useState({});
   const [recent, setRecent] = useState(() => read("ikRecent", []));
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [user, setUser] = useState(null);
 
   useEffect(() => {
     document.body.classList.toggle("night", dark);
@@ -81,9 +103,42 @@ export default function App() {
   useEffect(() => {
     write("cart", cart);
     write("wish", wish);
-  }, [cart, wish]);
+    write("compare", compare);
+  }, [cart, wish, compare]);
 
-  const code = productKey;
+  // A signed-in buyer keeps the same cart on every device. The local cart wins
+  // when both exist, so nothing in the browser is silently replaced.
+  useEffect(() => {
+    const { data } = db.auth.onAuthStateChange((_, session) => {
+      const account = session?.user || null;
+      setUser(account);
+      if (!account) return;
+      db.from("ik_carts")
+        .select("items")
+        .eq("buyer", account.id)
+        .maybeSingle()
+        .then(({ data: row, error }) => {
+          if (error || !row?.items) return;
+          const server = row.items;
+          if (Object.keys(server).length)
+            setCart((local) => (Object.keys(local).length ? local : server));
+        });
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    const timer = setTimeout(() => {
+      db.from("ik_carts")
+        .upsert({ buyer: user.id, items: cart })
+        .then(({ error }) => {
+          if (error) console.warn("Cart not saved:", error.message);
+        });
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [cart, user]);
+
   const current = products.find((p) => route === "#/laptop/" + code(p));
 
   useEffect(() => metadata(current), [current]);
@@ -103,6 +158,7 @@ export default function App() {
     .flatMap(variants)
     .filter((p) => p.price > 0 && cart[code(p)]);
   const total = cartTotal(bag, cart, code);
+
   // Quantities never go below zero and empty lines leave the cart.
   const change = (p, n) => {
     const item = code(p);
@@ -112,11 +168,21 @@ export default function App() {
     else delete next[item];
     setCart(next);
   };
+
   const like = (p) =>
     setWish(
       wish.includes(code(p))
         ? wish.filter((x) => x !== code(p))
         : [...wish, code(p)],
+    );
+
+  const toggleCompare = (p) =>
+    setCompare((old) =>
+      old.includes(p.id)
+        ? old.filter((id) => id !== p.id)
+        : old.length >= COMPARE_LIMIT
+          ? old
+          : [...old, p.id],
     );
 
   function shop(nextFilter = "", nextQuery = "") {
@@ -136,43 +202,60 @@ export default function App() {
   const laptops = products.filter((p) => !accessory(p));
   const gear = accessories.includes(filter) || filter === "Accessories";
   const home = !filter && !query;
+  const facets = useMemo(() => facetsFor(products), [products]);
 
-  const list = products.filter(
-    (p) =>
-      (!accessory(p) || gear || !filter || filter === "Wishlist") &&
-      (!filter ||
-        (filter === "Accessories" && accessory(p)) ||
-        filter === "All Laptops" ||
-        (filter.startsWith("Under Rs.") &&
-          p.price <= parseInt(filter.slice(10)) * 1000) ||
-        [p.category, p.condition].includes(filter) ||
-        p.name.toLowerCase().startsWith(filter.toLowerCase()) ||
-        (filter === "Wishlist" && wish.includes(code(p))) ||
-        (filter === "Budget" && p.price <= 150000)) &&
-      (filter !== "Laptop chargers" || chargerMatch(p, limits)) &&
-      (home ||
-        ((!limits.Brand || p.name.split(" ")[0] === limits.Brand) &&
-          (!limits.Condition || p.condition === limits.Condition) &&
-          (!limits.Category || p.category === limits.Category) &&
-          (!limits.max || p.price <= +limits.max) &&
-          (!limits.min || p.price >= +limits.min))) &&
-      (
-        p.name +
-        " " +
-        p.spec +
-        " " +
-        p.category +
-        " " +
-        Object.values(p.details || {}).join(" ") +
-        (p.category === "Mice" ? " mouse" : "")
-      )
-        .toLowerCase()
-        .includes(query.toLowerCase()),
+  const list = useMemo(() => {
+    const base = products.filter(
+      (p) =>
+        (!accessory(p) || gear || !filter || filter === "Wishlist") &&
+        (!filter ||
+          (filter === "Accessories" && accessory(p)) ||
+          filter === "All Laptops" ||
+          (filter.startsWith("Under Rs.") &&
+            p.price <= parseInt(filter.slice(10)) * 1000) ||
+          [p.category, p.condition].includes(filter) ||
+          p.name.toLowerCase().startsWith(filter.toLowerCase()) ||
+          (filter === "Wishlist" && wish.includes(code(p))) ||
+          (filter === "Budget" && p.price <= 150000)) &&
+        (filter !== "Laptop chargers" || chargerMatch(p, limits)) &&
+        matchesFacets(p, limits) &&
+        (!limits.max || p.price <= +limits.max) &&
+        (!limits.min || p.price >= +limits.min),
+    );
+
+    const searched = query.trim() ? searchProducts(base, query) : base;
+    const ordered = [...searched];
+
+    if (sort === 1) ordered.sort((a, b) => a.price - b.price);
+    else if (sort === -1) ordered.sort((a, b) => b.price - a.price);
+    else if (sort === 2) ordered.sort((a, b) => b.id - a.id);
+    else if (sort === 3)
+      ordered.sort(
+        (a, b) =>
+          (stats[b.id]?.rating || 0) - (stats[a.id]?.rating || 0) ||
+          (stats[b.id]?.reviews || 0) - (stats[a.id]?.reviews || 0),
+      );
+    else if (sort === 4)
+      ordered.sort(
+        (a, b) =>
+          (stats[b.id]?.sold || 0) - (stats[a.id]?.sold || 0) || b.id - a.id,
+      );
+
+    return ordered;
+    // `wish` and `stats` change the result set and the ordering respectively.
+  }, [products, filter, query, limits, wish, sort, stats, gear]);
+
+  const suggestions = useMemo(
+    () => suggestProducts(products, query, 6),
+    [products, query],
   );
-  if (sort) list.sort((a, b) => sort * (a.price - b.price));
 
   const historyItems = recent
     .map((k) => products.find((p) => code(p) === k))
+    .filter(Boolean);
+
+  const compareProducts = compare
+    .map((id) => products.find((p) => p.id === id))
     .filter(Boolean);
 
   const openCart = () => setModal("Cart");
@@ -180,6 +263,11 @@ export default function App() {
 
   return (
     <>
+      {!route && (
+        <a className="skipLink" href="#catalog">
+          Skip to catalogue
+        </a>
+      )}
       {news && <div className="news">{news}</div>}
       <TopBar
         dark={dark}
@@ -192,7 +280,7 @@ export default function App() {
           setQuery(value);
           setFilter("");
         }}
-        suggestions={list}
+        suggestions={suggestions}
         shop={shop}
         wishCount={wish.length}
         cartCount={cartCount(bag, cart, code)}
@@ -203,26 +291,33 @@ export default function App() {
       <Nav shop={shop} onBrands={() => setModal("Brands")} />
 
       {route === "#/account" || route.startsWith("#/track/") ? (
-        <Portal key={route} route={route} db={db} />
+        <Suspense fallback={<Loading>Loading your account…</Loading>}>
+          <Portal key={route} route={route} db={db} />
+        </Suspense>
       ) : route === "#/checkout" ? (
-        <Checkout
-          db={db}
-          bag={bag}
-          code={code}
-          cart={cart}
-          clear={() => setCart({})}
-          change={change}
-          total={total}
-          money={money}
-          loading={!loaded}
-          failed={failed}
-        />
+        <Suspense fallback={<Loading>Loading checkout…</Loading>}>
+          <Checkout
+            db={db}
+            bag={bag}
+            code={code}
+            cart={cart}
+            clear={() => setCart({})}
+            change={change}
+            total={total}
+            money={money}
+            loading={!loaded}
+            failed={failed}
+          />
+        </Suspense>
       ) : current ? (
         <Page
           key={code(current)}
           p={current}
           money={money}
           shop={shop}
+          stats={stats[current.id]}
+          comparing={compare.includes(current.id)}
+          onCompare={toggleCompare}
           related={products
             .filter(
               (p) =>
@@ -248,10 +343,13 @@ export default function App() {
           }}
         >
           <Reviews db={db} product={code(current)} productName={current.name} />
+          <Questions db={db} product={code(current)} />
         </Page>
       ) : (
         <>
-          <RepairFinder products={products} />
+          <Suspense fallback={null}>
+            <RepairFinder products={products} />
+          </Suspense>
           {home && <Welcome products={laptops} shop={shop} />}
           <BrandStrip shop={shop} />
           <Storefront
@@ -276,8 +374,26 @@ export default function App() {
             historyItems={historyItems}
             clearHistory={() => setRecent([])}
             db={db}
+            facets={facets}
+            stats={stats}
+            compare={compare}
+            onCompare={toggleCompare}
           />
         </>
+      )}
+
+      <CompareTray
+        products={compareProducts}
+        onRemove={(p) => toggleCompare(p)}
+        onOpen={() => setCompareOpen(true)}
+        onClear={() => setCompare([])}
+      />
+      {compareOpen && (
+        <CompareTable
+          products={compareProducts}
+          stats={stats}
+          onClose={() => setCompareOpen(false)}
+        />
       )}
 
       <a

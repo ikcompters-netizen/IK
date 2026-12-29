@@ -18,7 +18,8 @@ export function Contact() {
 
 // Only the columns the storefront needs. Reviews are read through RLS, which
 // also hides anything that has not been approved by staff.
-const REVIEW_COLUMNS = "id,reviewer,rating,body,product,created";
+const REVIEW_COLUMNS =
+  "id,reviewer,rating,body,product,created,verified,photo_url";
 
 export function Reviews({ db, product, productName }) {
   const [rows, setRows] = useState([]);
@@ -26,6 +27,7 @@ export function Reviews({ db, product, productName }) {
   const [token, setToken] = useState("");
   const [attempt, retry] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [keyword, setKeyword] = useState("");
 
   async function load() {
     if (!product) return;
@@ -65,6 +67,7 @@ export function Reviews({ db, product, productName }) {
         reviewer: values.reviewer,
         rating: Number(values.rating),
         body: values.body,
+        photo_url: values.photo_url ? values.photo_url : null,
       });
       setMessage(
         error
@@ -80,15 +83,59 @@ export function Reviews({ db, product, productName }) {
     }
   }
 
+  const needle = keyword.trim().toLowerCase();
+  const shown = needle
+    ? rows.filter((r) =>
+        `${r.reviewer} ${r.body}`.toLowerCase().includes(needle),
+      )
+    : rows;
+  const average = rows.length
+    ? rows.reduce((sum, r) => sum + Number(r.rating || 0), 0) / rows.length
+    : 0;
+
   return (
     <div>
       <h3>
         Reviews ({rows.length}){productName ? ` · ${productName}` : ""}
+        {rows.length ? ` · ${average.toFixed(1)} average` : ""}
       </h3>
-      {rows.map((r) => (
+      {rows.length > 2 && (
+        <input
+          type="search"
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+          placeholder="Filter reviews by keyword"
+          aria-label="Filter reviews by keyword"
+        />
+      )}
+      {rows.length > 2 && (
+        <p role="status">
+          {shown.length} of {rows.length} reviews
+        </p>
+      )}
+      {shown.map((r) => (
         <article key={r.id}>
           {r.reviewer} · {"★".repeat(r.rating)}
+          {r.verified && (
+            <em className="verifiedBuyer"> ✓ Verified purchase</em>
+          )}
           <p>{r.body}</p>
+          {r.photo_url && (
+            <a
+              href={r.photo_url}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+            >
+              <img
+                className="reviewPhoto"
+                src={r.photo_url}
+                alt={`Photo shared by ${r.reviewer}`}
+                loading="lazy"
+                width="120"
+                height="90"
+              />
+            </a>
+          )}
         </article>
       ))}
       {product && (
@@ -112,6 +159,15 @@ export function Reviews({ db, product, productName }) {
             required
             maxLength="600"
             placeholder="Share your experience"
+          />
+          <input
+            name="photo_url"
+            type="url"
+            inputMode="url"
+            maxLength="300"
+            pattern="https://.*"
+            placeholder="Photo link (https://…, optional)"
+            aria-label="Photo link, optional, must start with https"
           />
           <Turnstile onToken={setToken} resetKey={attempt} />
           <button disabled={busy}>Submit review</button>
