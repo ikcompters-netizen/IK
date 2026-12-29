@@ -36,6 +36,10 @@ export default function Storefront({
   historyItems,
   clearHistory,
   db,
+  facets,
+  stats,
+  compare,
+  onCompare,
 }) {
   const itemsFor = (group) =>
     !home
@@ -47,7 +51,7 @@ export default function Storefront({
           : laptops.filter((p) => matches(p, group)).slice(0, 4);
 
   return (
-    <main>
+    <main id="catalog" tabIndex={-1}>
       <section>
         {(home || gear) && (
           <Accessories
@@ -61,9 +65,9 @@ export default function Storefront({
         {!home && (
           <RefineBar
             count={list.length}
-            products={products}
             limits={limits}
             setLimits={setLimits}
+            facets={facets}
           />
         )}
 
@@ -110,6 +114,9 @@ export default function Storefront({
                       <option value="0">Featured</option>
                       <option value="1">Lowest price</option>
                       <option value="-1">Highest price</option>
+                      <option value="2">Newest first</option>
+                      <option value="3">Best rated</option>
+                      <option value="4">Most popular</option>
                     </select>
                     <button onClick={() => shop()}>Reset</button>
                   </>
@@ -123,6 +130,9 @@ export default function Storefront({
                     liked={wish.includes(code(p))}
                     onLike={like}
                     money={money}
+                    stats={stats?.[p.id]}
+                    comparing={compare?.includes(p.id)}
+                    onCompare={onCompare}
                   />
                 ))}
               </div>

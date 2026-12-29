@@ -47,3 +47,21 @@ body:has(.overlay) {
     font-size: 19px;
   }
 }
+
+.verifiedBuyer {
+  color: #1a7f37;
+  font-style: normal;
+  font-size: 12px;
+  margin-left: 6px;
+}
+
+.reviewPhoto {
+  display: block;
+  margin-top: 8px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+body.night .verifiedBuyer {
+  color: #6fdc8c;
+}

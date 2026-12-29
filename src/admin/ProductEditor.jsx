@@ -71,6 +71,17 @@ export default function ProductEditor({
         obj.rear === obj.photo
       )
         throw Error("Use a different alternate photo or leave it blank.");
+      // Structured fields that power the storefront filters. Blank stays null
+      // so the filter is hidden rather than showing an invented value.
+      for (const k of ["screen_inches", "storage_gb"]) {
+        const raw = String(obj[k] ?? "").trim();
+        obj[k] = raw ? Number(raw) : null;
+        if (raw && !Number.isFinite(obj[k]))
+          throw Error("Screen size and SSD size must be numbers.");
+      }
+      for (const k of ["processor", "graphics"]) {
+        obj[k] = String(obj[k] ?? "").trim() || null;
+      }
       obj.published = obj.published === "true";
       const table = db.from("ik_products");
       await checked(
@@ -165,6 +176,32 @@ export default function ProductEditor({
             />
           </label>
         ))}
+      {!accessory(edit) && (
+        <fieldset>
+          <legend>Storefront filters (optional)</legend>
+          {[
+            [
+              "processor",
+              "Processor family, e.g. Intel Core i5 or AMD Ryzen 5",
+            ],
+            ["screen_inches", "Screen size in inches, e.g. 14.0"],
+            ["graphics", "Graphics, e.g. RTX 3050 or Integrated"],
+            ["storage_gb", "SSD size in GB, e.g. 512"],
+          ].map(([k, label]) => (
+            <label key={k}>
+              {label}
+              <input
+                name={k}
+                defaultValue={edit[k] ?? ""}
+                inputMode={
+                  k === "graphics" || k === "processor" ? "text" : "numeric"
+                }
+                maxLength={k === "graphics" || k === "processor" ? 60 : 6}
+              />
+            </label>
+          ))}
+        </fieldset>
+      )}
       {["photo", "rear"].map((k) => (
         <label key={k}>
           {k === "photo" ? "Main photo" : "Alternate photo (optional)"}

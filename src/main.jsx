@@ -1,10 +1,12 @@
-import React, { useEffect, useState } from "react";
+import React, { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter";
 import "./styles/style.css";
 import "./styles/brand.css";
 import App from "./App";
-import Admin from "./admin/AdminShell";
+
+// The dashboard is a large, rarely used bundle: load it only on /admin.
+const Admin = lazy(() => import("./admin/AdminShell"));
 
 const isAdminRoute = () =>
   location.pathname.replace(/\/$/, "") === "/admin" ||
@@ -23,7 +25,13 @@ function Root() {
     };
   }, []);
 
-  return admin ? <Admin /> : <App />;
+  return admin ? (
+    <Suspense fallback={<div className="loadingPage">Loading the admin…</div>}>
+      <Admin />
+    </Suspense>
+  ) : (
+    <App />
+  );
 }
 
 createRoot(document.querySelector("#root")).render(<Root />);

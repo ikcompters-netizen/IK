@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
 
 const laptop = {
   id: 1,
@@ -54,7 +54,8 @@ describe("App shell", () => {
 
   it("renders the loaded catalogue", async () => {
     const { container } = render(<App />);
-    await Promise.resolve();
-    expect(container.textContent).toContain("HP EliteBook 840 G8");
+    await waitFor(() =>
+      expect(container.textContent).toContain("HP EliteBook 840 G8"),
+    );
   });
 });

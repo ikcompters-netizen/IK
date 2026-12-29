@@ -8,12 +8,12 @@ Live site: [www.iklaptops.com](https://www.iklaptops.com)
 
 ## Stack
 
-| Layer    | Choice                                                        |
-| -------- | ------------------------------------------------------------- |
-| Frontend | React 19, Vite, plain CSS, `lucide-react` icons, Leaflet maps  |
+| Layer    | Choice                                                            |
+| -------- | ----------------------------------------------------------------- |
+| Frontend | React 19, Vite, plain CSS, `lucide-react` icons, Leaflet maps     |
 | Data     | Supabase (Postgres, RLS, storage) called with the publishable key |
-| Hosting  | Vercel (static build + one serverless function for the sitemap) |
-| Tooling  | Vitest, ESLint 9 (flat config), Prettier                      |
+| Hosting  | Vercel (static build + one serverless function for the sitemap)   |
+| Tooling  | Vitest, ESLint 9 (flat config), Prettier                          |
 
 ## Getting started
 
@@ -67,13 +67,13 @@ api/sitemap.mjs         Vercel function that builds sitemap.xml
 
 Everything is optional; copy `.env.example` to `.env` and fill in what you need.
 
-| Variable                    | Where        | Purpose                                      |
-| --------------------------- | ------------ | -------------------------------------------- |
-| `VITE_TURNSTILE_SITE_KEY`   | build        | Turns on the captcha on public forms         |
-| `VITE_MAP_TILE_URL`         | build        | Map provider template (defaults to OSM)      |
-| `VITE_MAP_TILE_ATTRIBUTION` | build        | Required attribution for that provider       |
-| `TURNSTILE_SECRET`          | Supabase     | Secret used by the edge function             |
-| `GOOGLE_SITE_VERIFICATION`  | Vercel build | Adds the Search Console meta tag             |
+| Variable                    | Where        | Purpose                                 |
+| --------------------------- | ------------ | --------------------------------------- |
+| `VITE_TURNSTILE_SITE_KEY`   | build        | Turns on the captcha on public forms    |
+| `VITE_MAP_TILE_URL`         | build        | Map provider template (defaults to OSM) |
+| `VITE_MAP_TILE_ATTRIBUTION` | build        | Required attribution for that provider  |
+| `TURNSTILE_SECRET`          | Supabase     | Secret used by the edge function        |
+| `GOOGLE_SITE_VERIFICATION`  | Vercel build | Adds the Search Console meta tag        |
 
 ## Database and security rules
 
@@ -85,17 +85,20 @@ and reviewed in pull requests.
 supabase db push          # apply supabase/migrations to the linked project
 ```
 
-| Table / function            | Rule                                                                 |
-| --------------------------- | -------------------------------------------------------------------- |
-| `ik_products` (read)        | Only `published` rows; only the public column list                    |
-| `ik_products` (write)       | Admin JWT claim only                                                 |
-| `ik_orders` (read)          | The buyer, or an admin                                               |
-| `ik_orders` (write)         | **No direct inserts.** `ik_place_order()` is the only entry point     |
-| `ik_reviews` (read)         | Approved reviews only                                                |
-| `ik_reviews` (insert)       | Always stored `approved = false` by trigger                          |
-| `ik_requests`               | Owner reads; inserts forced to `Pending` with no reply               |
-| `ik_management`             | Announcement banner public; wholesale prices trade buyers only        |
-| `ik_throttle`               | No client access; used by the rate-limit function                    |
+| Table / function      | Rule                                                              |
+| --------------------- | ----------------------------------------------------------------- |
+| `ik_products` (read)  | Only `published` rows; only the public column list                |
+| `ik_products` (write) | Admin JWT claim only                                              |
+| `ik_orders` (read)    | The buyer, or an admin                                            |
+| `ik_orders` (write)   | **No direct inserts.** `ik_place_order()` is the only entry point |
+| `ik_reviews` (read)   | Approved reviews only                                             |
+| `ik_reviews` (insert) | Always stored `approved = false` by trigger                       |
+| `ik_requests`         | Owner reads; inserts forced to `Pending` with no reply            |
+| `ik_management`       | Announcement banner public; wholesale prices trade buyers only    |
+| `ik_throttle`         | No client access; used by the rate-limit function                 |
+| `ik_product_stats()`  | Aggregate rating and sales counts only; no customer data          |
+| `ik_delivery_quote()` | Returns distance, fee and ETA for a pin; public                   |
+| `ik_cancel_order()`   | The buyer only, and only before dispatch                          |
 
 How the important pieces fit together:
 
@@ -104,6 +107,13 @@ How the important pieces fit together:
   checks stock, and returns the order reference.
 - **Order ids come from the database**, not from `crypto.randomUUID()` in the
   form, so a client cannot choose a reference either.
+- **Delivery is priced server-side.** The checkout previews it through
+  `ik_delivery_quote()`, but `ik_place_order()` recomputes the distance, fee and
+  ETA before writing the order, so a tampered browser cannot choose its own
+  delivery price or date.
+- **Spec filters use real data.** `processor`, `screen_inches`, `graphics` and
+  `storage_gb` were backfilled from the spec text; a filter is hidden when no
+  product can satisfy it (storage today), rather than inventing values.
 - **Reviews cannot approve themselves.** `ik_review_guard` forces
   `approved = false` and clamps the rating on every insert.
 - **Column privileges match `PRODUCT_COLUMNS`.** `src/lib/catalog.test.js`
@@ -177,5 +187,6 @@ Requires ImageMagick. Update references (CSS, JSX, product rows) before using
   which has the same constraint.
 - Wholesale prices require an approved `Dealer application`; approve it in
   Operations → Requests.
-- The storefront is a single bundle; the admin is loaded from the same entry
-  point, so route-level code splitting is the next easy win.
+- The SSD storage filter is hidden until the shop fills in the new SSD size
+  field in the admin editor; see `ROADMAP.md` for the rest of the backlog and
+  what is blocking each item.

@@ -1,21 +1,22 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { PRODUCT_COLUMNS, accessory, productPath } from "./catalog";
 
-const grantFile = fileURLToPath(
-  new URL(
-    "../../supabase/migrations/20261229090400_product_column_grants.sql",
-    import.meta.url,
-  ),
+const migrations = fileURLToPath(
+  new URL("../../supabase/migrations/", import.meta.url),
 );
 
+// Every grant from every migration counts, so a column added later still has
+// to be granted to anonymous visitors before the storefront may request it.
+const grantedToAnon = readdirSync(migrations)
+  .filter((file) => file.endsWith(".sql"))
+  .sort()
+  .map((file) => readFileSync(migrations + file, "utf8"))
+  .join("\n");
+
 describe("product columns", () => {
-  const sql = readFileSync(grantFile, "utf8");
-  const anonGrant = sql.slice(
-    sql.indexOf("grant select ("),
-    sql.indexOf("to anon"),
-  );
+  const anonGrant = grantedToAnon;
 
   it("only asks the API for columns anonymous visitors may read", () => {
     for (const column of PRODUCT_COLUMNS) {
@@ -28,6 +29,17 @@ describe("product columns", () => {
   it("never requests internal columns", () => {
     for (const column of ["model_url", "cost", "supplier", "notes"]) {
       expect(PRODUCT_COLUMNS).not.toContain(column);
+    }
+  });
+
+  it("reads the structured spec columns the filters need", () => {
+    for (const column of [
+      "processor",
+      "screen_inches",
+      "graphics",
+      "storage_gb",
+    ]) {
+      expect(PRODUCT_COLUMNS).toContain(column);
     }
   });
 });

@@ -3,6 +3,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { createPortal } from "react-dom";
 import Turnstile from "../components/Turnstile";
 import { verifyTurnstile } from "../lib/turnstile";
+import { formatDate } from "../lib/money";
 import "../styles/business.css";
 const cash = (n) => "Rs. " + Number(n).toLocaleString("en-PK"),
   sum = (o) => o.items.reduce((s, i) => s + i.price * i.qty, 0),
@@ -324,6 +325,18 @@ export function Portal({ db, route }) {
     [token, setToken] = useState(""),
     [attempt, retry] = useState(0),
     [busy, B] = useState(false);
+  async function cancel(order) {
+    if (
+      !confirm(
+        `Cancel order ${order.id.slice(0, 8)}? Stock is released immediately.`,
+      )
+    )
+      return;
+    const { error } = await db.rpc("ik_cancel_order", { p_ref: order.id });
+    M(error ? error.message : "Order cancelled");
+    load(user);
+  }
+
   async function track(id) {
     const { data } = await db.rpc("ik_track", { ref: id });
     S(data || { status: "Reference not found" });
@@ -431,7 +444,13 @@ export function Portal({ db, route }) {
               {orders.map((o) => (
                 <div key={o.id}>
                   {o.id} · {o.status} · {cash(sum(o))}
+                  {o.eta && <> · delivery by {formatDate(o.eta)}</>}
                   <Invoice o={o} />
+                  {["Pending", "Confirmed", "Inspected"].includes(o.status) && (
+                    <button type="button" onClick={() => cancel(o)}>
+                      Cancel order
+                    </button>
+                  )}
                 </div>
               ))}
               <h3>Service requests</h3>

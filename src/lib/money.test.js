@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { money, orderTotal } from "./money";
+import { formatDate, money, orderTotal } from "./money";
 
 describe("money", () => {
   it("formats whole rupees with thousands separators", () => {
@@ -30,5 +30,18 @@ describe("orderTotal", () => {
     expect(orderTotal({ items: [{ qty: 1 }] })).toBe(0);
     expect(orderTotal({})).toBe(0);
     expect(orderTotal(null)).toBe(0);
+  });
+});
+
+describe("formatDate", () => {
+  it("formats delivery dates without timezone drift", () => {
+    expect(formatDate("2026-12-31")).toBe("Thu 31 Dec 2026");
+    expect(formatDate("2027-01-01")).toBe("Fri 1 Jan 2027");
+  });
+
+  it("returns an empty string for missing or bad values", () => {
+    expect(formatDate("")).toBe("");
+    expect(formatDate(null)).toBe("");
+    expect(formatDate("not a date")).toBe("");
   });
 });
