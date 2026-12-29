@@ -3,6 +3,11 @@ import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter";
 import "./styles/style.css";
 import "./styles/brand.css";
+// Shell-critical despite the name: this sheet hides the mobile bar on desktop
+// and carries the sticky nav, search suggestions, dark mode and modal rules.
+// It used to be imported only by the lazily loaded portal, so until a visitor
+// opened /account the mobile bar rendered as a bare list of links.
+import "./styles/business.css";
 import App from "./App";
 
 // The dashboard is a large, rarely used bundle: load it only on /admin.
