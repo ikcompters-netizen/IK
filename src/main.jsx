@@ -40,8 +40,11 @@ createRoot(document.querySelector("#root")).render(<Root />);
 // orders always come from the network, so nothing here can go stale.
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => {
-      /* offline support is optional */
-    });
+    navigator.serviceWorker
+      .register("/sw.js", { updateViaCache: "none" })
+      .then((registration) => registration.update())
+      .catch(() => {
+        /* offline support is optional */
+      });
   });
 }

@@ -106,5 +106,59 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
+    <script>
+      /*
+       * If the stylesheet did not load, this document is a stale cached shell
+       * whose asset names no longer exist. Drop the service worker and its
+       * caches, then reload once so the visitor gets the current build.
+       */
+      (function () {
+        function recover() {
+          try {
+            if (sessionStorage.getItem("ik-recovered")) return;
+            sessionStorage.setItem("ik-recovered", "1");
+          } catch (blocked) {
+            /* storage blocked: still recover, once per page view */
+          }
+          var reload = function () {
+            location.reload();
+          };
+          var clear = function () {
+            if (!window.caches) return Promise.resolve();
+            return caches.keys().then(function (keys) {
+              return Promise.all(
+                keys.map(function (key) {
+                  return caches.delete(key);
+                }),
+              );
+            });
+          };
+          var workers =
+            navigator.serviceWorker && navigator.serviceWorker.getRegistrations
+              ? navigator.serviceWorker
+                  .getRegistrations()
+                  .then(function (regs) {
+                    return Promise.all(
+                      regs.map(function (reg) {
+                        return reg.unregister();
+                      }),
+                    );
+                  })
+              : Promise.resolve();
+          workers.then(clear).then(reload).catch(reload);
+        }
+        window.addEventListener("load", function () {
+          var link = document.querySelector('link[rel="stylesheet"]');
+          if (!link) return;
+          var applied = false;
+          try {
+            applied = !!link.sheet && link.sheet.cssRules.length > 0;
+          } catch (error) {
+            applied = !!link.sheet;
+          }
+          if (!applied) recover();
+        });
+      })();
+    </script>
   </body>
 </html>
