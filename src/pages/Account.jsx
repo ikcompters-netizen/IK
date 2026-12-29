@@ -4,7 +4,6 @@ import { createPortal } from "react-dom";
 import Turnstile from "../components/Turnstile";
 import { verifyTurnstile } from "../lib/turnstile";
 import { formatDate } from "../lib/money";
-import "../styles/business.css";
 const cash = (n) => "Rs. " + Number(n).toLocaleString("en-PK"),
   sum = (o) => o.items.reduce((s, i) => s + i.price * i.qty, 0),
   values = (e) => Object.fromEntries(new FormData(e.target));
