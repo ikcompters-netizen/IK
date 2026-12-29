@@ -1,6 +1,13 @@
 import { rmSync } from "node:fs";
+
 export default {
-  server: { allowedHosts: [".e2b.app"] },
+  server: { host: "0.0.0.0", allowedHosts: [".e2b.app"] },
+  preview: { host: "0.0.0.0", allowedHosts: [".e2b.app"] },
+  build: {
+    // Leaflet, Supabase and the icon set are all needed on first paint of the
+    // storefront; split the admin bundle out so shoppers never download it.
+    chunkSizeWarningLimit: 800,
+  },
   plugins: [
     {
       name: "search-console",
