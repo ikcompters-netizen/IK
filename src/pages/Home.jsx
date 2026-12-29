@@ -320,6 +320,17 @@ export function StoreFooter({ shop, support }) {
             </button>
           ))}
         </div>
+        <div>
+          <h3>Buying guides</h3>
+          <a href="/guides/choosing-a-laptop-for-university.html">
+            Laptop for university
+          </a>
+          <a href="/guides/checking-a-used-laptop.html">Used laptop checklist</a>
+          <a href="/guides/gaming-laptop-buying-guide.html">
+            Gaming laptop guide
+          </a>
+          <a href="/guides/">All guides</a>
+        </div>
         {locations.map(([name, address]) => (
           <div key={name}>
             <h3>

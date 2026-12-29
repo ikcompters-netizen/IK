@@ -105,3 +105,28 @@
     padding: 16px;
   }
 }
+
+/* Coupon entry in the order summary */
+.couponRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.couponRow input {
+  flex: 1;
+  text-transform: uppercase;
+}
+
+.couponRow button {
+  border: 1px solid #1564f5;
+  color: #1564f5;
+  border-radius: 7px;
+  padding: 8px 14px;
+}
+
+.couponRow button:disabled {
+  opacity: 0.5;
+  border-color: #cfd9e8;
+  color: #7b8aa5;
+}

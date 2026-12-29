@@ -269,3 +269,52 @@
     font-size: 26px;
   }
 }
+
+/* Coupons and customer questions */
+.coupons {
+  display: grid;
+  gap: 18px;
+}
+
+.coupons form {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+}
+
+.coupons form h2 {
+  grid-column: 1 / -1;
+}
+
+.coupons form button {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.couponRowAdmin {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #e6ecf5;
+  padding: 8px 0;
+}
+
+.couponRowAdmin span {
+  color: #5d6b85;
+  font-size: 13px;
+}
+
+.couponRowAdmin em {
+  font-style: normal;
+  font-size: 12px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: #e8f1ff;
+  color: #1564f5;
+}
+
+.questionsAdmin .box form {
+  display: grid;
+  gap: 8px;
+}

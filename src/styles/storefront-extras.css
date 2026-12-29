@@ -368,3 +368,41 @@ main:focus {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* ------------------------------------------------- product questions */
+
+.questions {
+  margin-top: 28px;
+}
+
+.questions article {
+  border-bottom: 1px solid #e6ecf5;
+  padding: 10px 0;
+}
+
+.questions dl {
+  margin: 0;
+}
+
+.questions dt {
+  font-size: 12px;
+  color: #5d6b85;
+}
+
+.questions dd {
+  margin: 2px 0 10px;
+}
+
+.questions form {
+  display: grid;
+  gap: 8px;
+  max-width: 520px;
+}
+
+body.night .questions article {
+  border-color: #23304a;
+}
+
+body.night .questions dt {
+  color: #9fb0cc;
+}

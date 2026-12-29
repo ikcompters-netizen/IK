@@ -35,3 +35,13 @@ function Root() {
 }
 
 createRoot(document.querySelector("#root")).render(<Root />);
+
+// The service worker only caches the app shell. Catalogue data, prices and
+// orders always come from the network, so nothing here can go stale.
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {
+      /* offline support is optional */
+    });
+  });
+}

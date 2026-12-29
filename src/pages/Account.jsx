@@ -333,6 +333,7 @@ export function Portal({ db, route }) {
   const [user, U] = useState(null),
     [message, M] = useState(""),
     [orders, O] = useState([]),
+    [addresses, setAddresses] = useState([]),
     [requests, R] = useState([]),
     [offers, F] = useState([]),
     [result, S] = useState(null),
@@ -357,6 +358,10 @@ export function Portal({ db, route }) {
   }
   async function load(u) {
     if (!u) return;
+    db.from("ik_addresses")
+      .select("id,label,city,address,latitude,longitude")
+      .order("created", { ascending: false })
+      .then(({ data }) => setAddresses(data || []));
     const [o, r, f] = await Promise.all([
       db.from("ik_orders").select().eq("buyer", u.id),
       db.from("ik_requests").select().eq("buyer", u.id),
@@ -467,6 +472,32 @@ export function Portal({ db, route }) {
                   )}
                 </div>
               ))}
+              <h3>Saved addresses</h3>
+              {addresses.length === 0 && (
+                <p>
+                  No saved addresses. Tick “Remember delivery details” at
+                  checkout while signed in and it appears here.
+                </p>
+              )}
+              {addresses.map((a) => (
+                <div key={a.id}>
+                  <strong>{a.label}</strong> · {a.address}, {a.city}
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const { error } = await db
+                        .from("ik_addresses")
+                        .delete()
+                        .eq("id", a.id);
+                      if (!error)
+                        setAddresses((old) => old.filter((x) => x.id !== a.id));
+                    }}
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+
               <h3>Service requests</h3>
               <form
                 onSubmit={async (e) => {

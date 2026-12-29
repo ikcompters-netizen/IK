@@ -1,6 +1,13 @@
 import { catalogURL, publishableKey, productPath } from "../src/lib/catalog.js";
 export default async function sitemap(req, res) {
-  const paths = ["/", "/return-policy.html"];
+  const paths = [
+    "/",
+    "/return-policy.html",
+    "/guides/",
+    "/guides/choosing-a-laptop-for-university.html",
+    "/guides/checking-a-used-laptop.html",
+    "/guides/gaming-laptop-buying-guide.html",
+  ];
   try {
     for (let offset = 0; ; offset += 500) {
       const response = await fetch(

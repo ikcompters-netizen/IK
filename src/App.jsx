@@ -15,6 +15,7 @@ import { useProductStats } from "./lib/useProductStats";
 import { Welcome, StoreFooter } from "./pages/Home";
 import { Page } from "./pages/Product";
 import { Reviews } from "./pages/Experience";
+import Questions from "./components/Questions";
 import Storefront from "./pages/Storefront";
 import CompareTray, { COMPARE_LIMIT } from "./components/CompareTray";
 import CompareTable from "./components/CompareTable";
@@ -66,6 +67,7 @@ export default function App() {
   const [limits, setLimits] = useState({});
   const [recent, setRecent] = useState(() => read("ikRecent", []));
   const [compareOpen, setCompareOpen] = useState(false);
+  const [user, setUser] = useState(null);
 
   useEffect(() => {
     document.body.classList.toggle("night", dark);
@@ -103,6 +105,39 @@ export default function App() {
     write("wish", wish);
     write("compare", compare);
   }, [cart, wish, compare]);
+
+  // A signed-in buyer keeps the same cart on every device. The local cart wins
+  // when both exist, so nothing in the browser is silently replaced.
+  useEffect(() => {
+    const { data } = db.auth.onAuthStateChange((_, session) => {
+      const account = session?.user || null;
+      setUser(account);
+      if (!account) return;
+      db.from("ik_carts")
+        .select("items")
+        .eq("buyer", account.id)
+        .maybeSingle()
+        .then(({ data: row, error }) => {
+          if (error || !row?.items) return;
+          const server = row.items;
+          if (Object.keys(server).length)
+            setCart((local) => (Object.keys(local).length ? local : server));
+        });
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    const timer = setTimeout(() => {
+      db.from("ik_carts")
+        .upsert({ buyer: user.id, items: cart })
+        .then(({ error }) => {
+          if (error) console.warn("Cart not saved:", error.message);
+        });
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [cart, user]);
 
   const current = products.find((p) => route === "#/laptop/" + code(p));
 
@@ -308,6 +343,7 @@ export default function App() {
           }}
         >
           <Reviews db={db} product={code(current)} productName={current.name} />
+          <Questions db={db} product={code(current)} />
         </Page>
       ) : (
         <>

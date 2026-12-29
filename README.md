@@ -111,6 +111,13 @@ How the important pieces fit together:
   `ik_delivery_quote()`, but `ik_place_order()` recomputes the distance, fee and
   ETA before writing the order, so a tampered browser cannot choose its own
   delivery price or date.
+- **Coupons are enforced twice.** Checkout previews a code through
+  `ik_coupon_preview()`, and `ik_place_order()` re-derives the discount inside
+  the order transaction with the coupon row locked, so a tampered request cannot
+  invent a discount or beat a usage limit.
+- **A question cannot publish itself.** `ik_question_guard` clears the answer,
+  the answering staff name and the approval flag on every insert; only an admin
+  update can set them.
 - **Spec filters use real data.** `processor`, `screen_inches`, `graphics` and
   `storage_gb` were backfilled from the spec text; a filter is hidden when no
   product can satisfy it (storage today), rather than inventing values.
@@ -141,6 +148,13 @@ update auth.users
 set raw_app_meta_data = raw_app_meta_data || '{"ik_role":"admin"}'
 where email = 'someone@example.com';
 ```
+
+## Guides and offline shell
+
+Three static buying guides live in `public/guides/` (linked from the footer and
+listed in the sitemap). The app also ships a manifest and `public/sw.js`: the
+service worker caches only the app shell, never the catalogue API, so a cached
+page cannot show a stale price or stock figure.
 
 ## Admin
 

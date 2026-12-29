@@ -1,0 +1,48 @@
+{
+  "name": "IK Laptops — IK Computers Lahore",
+  "short_name": "IK Laptops",
+  "description": "New and used laptops, chargers and accessories from IK Computers in Lahore. Compare configurations and order for delivery across Pakistan.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f3f7fc",
+  "theme_color": "#061127",
+  "categories": ["shopping", "business"],
+  "lang": "en-PK",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/ik.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "All laptops",
+      "url": "/"
+    },
+    {
+      "name": "Track an order",
+      "url": "/#/account"
+    }
+  ]
+}

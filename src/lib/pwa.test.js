@@ -1,0 +1,73 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+const read = (path) =>
+  readFileSync(
+    fileURLToPath(new URL("../../" + path, import.meta.url)),
+    "utf8",
+  );
+
+describe("web app manifest", () => {
+  const manifest = JSON.parse(read("public/manifest.webmanifest"));
+
+  it("is installable: name, start_url, display and icons", () => {
+    expect(manifest.name).toContain("IK Laptops");
+    expect(manifest.start_url).toBe("/");
+    expect(manifest.display).toBe("standalone");
+    expect(manifest.icons.some((icon) => icon.sizes === "192x192")).toBe(true);
+    expect(manifest.icons.some((icon) => icon.sizes === "512x512")).toBe(true);
+  });
+
+  it("links from the HTML shell together with the apple touch icon", () => {
+    const html = read("index.html");
+    expect(html).toContain('rel="manifest" href="/manifest.webmanifest"');
+    expect(html).toContain('rel="apple-touch-icon"');
+  });
+});
+
+describe("service worker", () => {
+  const sw = read("public/sw.js");
+
+  it("never caches the catalogue API or auth traffic", () => {
+    expect(sw).toContain("url.origin !== self.location.origin");
+    expect(sw).toContain('request.mode === "navigate"');
+    // Only same-origin static assets are cached.
+    expect(sw).toContain('url.pathname.startsWith("/assets/")');
+  });
+
+  it("serves the cached shell when a navigation fails offline", () => {
+    expect(sw).toContain('caches.match("/index.html")');
+  });
+});
+
+describe("guides", () => {
+  const pages = [
+    "guides/index.html",
+    "guides/choosing-a-laptop-for-university.html",
+    "guides/checking-a-used-laptop.html",
+    "guides/gaming-laptop-buying-guide.html",
+  ];
+
+  it("each guide has a canonical URL, one h1 and the shop phone number", () => {
+    for (const page of pages) {
+      const html = read("public/" + page);
+      expect(html).toMatch(
+        /<link rel="canonical" href="https:\/\/www\.iklaptops\.com\/guides\//,
+      );
+      expect(html.match(/<h1>/g)).toHaveLength(1);
+      expect(html).toContain("0345 9494 129");
+    }
+  });
+
+  it("the sitemap lists every guide", () => {
+    const sitemap = read("api/sitemap.mjs");
+    for (const page of pages) {
+      // The index is listed as /guides/ rather than /guides/index.html.
+      const path = page.endsWith("index.html")
+        ? "/" + page.replace("index.html", "")
+        : "/" + page;
+      expect(sitemap).toContain(`"${path}"`);
+    }
+  });
+});
