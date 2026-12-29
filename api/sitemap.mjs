@@ -1,4 +1,4 @@
-import { catalogURL, publishableKey, productPath } from "../catalog.mjs";
+import { catalogURL, publishableKey, productPath } from "../src/lib/catalog.js";
 export default async function sitemap(req, res) {
   const paths = ["/", "/return-policy.html"];
   try {
