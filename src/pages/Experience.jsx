@@ -27,6 +27,7 @@ export function Reviews({ db, product, productName }) {
   const [token, setToken] = useState("");
   const [attempt, retry] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [keyword, setKeyword] = useState("");
 
   async function load() {
     if (!product) return;
@@ -82,6 +83,12 @@ export function Reviews({ db, product, productName }) {
     }
   }
 
+  const needle = keyword.trim().toLowerCase();
+  const shown = needle
+    ? rows.filter((r) =>
+        `${r.reviewer} ${r.body}`.toLowerCase().includes(needle),
+      )
+    : rows;
   const average = rows.length
     ? rows.reduce((sum, r) => sum + Number(r.rating || 0), 0) / rows.length
     : 0;
@@ -92,7 +99,21 @@ export function Reviews({ db, product, productName }) {
         Reviews ({rows.length}){productName ? ` · ${productName}` : ""}
         {rows.length ? ` · ${average.toFixed(1)} average` : ""}
       </h3>
-      {rows.map((r) => (
+      {rows.length > 2 && (
+        <input
+          type="search"
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+          placeholder="Filter reviews by keyword"
+          aria-label="Filter reviews by keyword"
+        />
+      )}
+      {rows.length > 2 && (
+        <p role="status">
+          {shown.length} of {rows.length} reviews
+        </p>
+      )}
+      {shown.map((r) => (
         <article key={r.id}>
           {r.reviewer} · {"★".repeat(r.rating)}
           {r.verified && (

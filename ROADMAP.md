@@ -1,82 +1,132 @@
-# Feature backlog status
+# Backlog registry
 
-The 50-item backlog split into what this branch ships and what is deliberately
-deferred. Nothing is dropped silently: every deferred item names what is
-blocking it, so the shop can decide which blocker to clear next.
+Every feature from the 50-item list, numbered, with its current status. The
+list arrived as one unordered backlog, so this file is the single source of
+truth for what is built and what is deliberately not built yet. If an item is
+missing or worded differently from your list, say so and it gets added here
+before anything else.
 
-## Shipped in this branch
+Status key: **Done** (built), **Existed** (already in the site before this
+work, kept working), **Partial** (a safe part is live, the rest is blocked),
+**Deferred** (not built, with the blocker named).
 
-| Area          | Feature                                 | How it works                                                                                                                                                                                                                                                               |
-| ------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Catalogue     | Structured spec filters                 | Processor family, screen size, graphics, memory and brand filters are built from real columns (`processor`, `screen_inches`, `graphics`, `storage_gb`) that were backfilled from the free-text spec column. Filters only appear when at least one laptop can satisfy them. |
-| Catalogue     | Multi-select brand filter               | Checkbox list in the refine bar; matches any selected brand.                                                                                                                                                                                                               |
-| Catalogue     | Laptop comparison                       | Up to three laptops in a sticky tray plus a side-by-side table (`CompareTable`). Selection is remembered in `localStorage`.                                                                                                                                                |
-| Catalogue     | Autocomplete                            | Header combobox with keyboard navigation (↑ ↓ Enter Esc) over ranked matches.                                                                                                                                                                                              |
-| Catalogue     | Typo-tolerant search                    | `src/lib/search.js`: per-token edit distance (2 edits at 6+ letters, 1 at 4–5, none below) with AND semantics, so "thinkpd t14" works and "usb mousr" does not match unrelated products.                                                                                   |
-| Catalogue     | Sort by rating / popularity             | "Best rated" and "Most popular" sorts use aggregate review and sales counts.                                                                                                                                                                                               |
-| Catalogue     | Low-stock badges                        | Shown only for a positive stock figure of three or fewer.                                                                                                                                                                                                                  |
-| Catalogue     | Star ratings on cards and product pages | Averages come from `ik_product_stats()`.                                                                                                                                                                                                                                   |
-| Reviews       | Verified buyer badge                    | `ik_reviews.verified` is set by trigger only when the reviewer's own order contains that product.                                                                                                                                                                          |
-| Reviews       | Photo reviews                           | Buyers may attach an **https link** to a photo they already host (no bucket needed). Links are validated by a CHECK constraint and by `ik_review_guard`.                                                                                                                   |
-| Reviews       | Average rating summary                  | The review list shows the count and mean of approved reviews.                                                                                                                                                                                                              |
-| Checkout      | Delivery fee from the pin               | `ik_delivery_quote()` computes straight-line distance from the shop and returns the fee tier (≤5 km ₨150, ≤15 km ₨250, ≤30 km ₨400, further ₨600).                                                                                                                         |
-| Checkout      | Delivery ETA                            | Two business days, skipping Sundays, computed in `ik_add_business_days()`.                                                                                                                                                                                                 |
-| Checkout      | Fee and total stored on the order       | `ik_orders.delivery_fee`, `distance_km` and `eta`; `ik_place_order()` recomputes them server-side.                                                                                                                                                                         |
-| Orders        | Customer cancellation                   | `ik_cancel_order()` is owner-only and allowed while the status is Pending, Confirmed or Inspected; stock is released by the existing trigger.                                                                                                                              |
-| Product page  | Warranty and returns summary            | Plain-language summary linking to `/return-policy.html`. Terms still come from the invoice, because the policy page does not fix a warranty period.                                                                                                                        |
-| Admin         | Editable spec fields                    | `ProductEditor` can now fill processor, screen size, graphics and SSD size, which is what makes the storage filter appear.                                                                                                                                                 |
-| Performance   | Route-level code splitting              | `AdminShell`, `Checkout`, `Account` and `RepairFinder` load on demand; the main bundle no longer contains leaflet.                                                                                                                                                         |
-| Accessibility | Keyboard and screen-reader pass         | Skip link, visible focus rings, reduced-motion support, labelled gallery thumbnails and photos, labelled search combobox, `aria-pressed` compare toggles.                                                                                                                  |
+## Catalogue and search
 
-## Deferred
+| #   | Feature                                 | Status   | Notes                                                                                                                                                |
+| --- | --------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Filter by processor (Core i5/i7, Ryzen) | Done     | Family derived from the real `processor` column and the spec text                                                                                    |
+| 2   | Filter by RAM (8/16 GB)                 | Done     | Only the two options the shop actually sells                                                                                                         |
+| 3   | Filter by screen size                   | Done     | 13–14″, 15–16″, 17″+ buckets from `screen_inches` / spec text                                                                                        |
+| 4   | Filter by graphics (RTX / integrated)   | Done     | `graphics` column, falling back to the spec text                                                                                                     |
+| 5   | Multi-select brand filter               | Done     | Checkbox list, matches any selected brand                                                                                                            |
+| 6   | Price range filter                      | Done     | Min/max inputs alongside the existing budget links                                                                                                   |
+| 7   | Sort by newest                          | Done     | Product id descending                                                                                                                                |
+| 8   | Sort by best rated                      | Done     | Uses aggregate review averages                                                                                                                       |
+| 9   | Sort by most popular / best-selling     | Done     | Uses aggregate sold counts from `ik_product_stats()`                                                                                                 |
+| 10  | Low-stock badges                        | Done     | Only for a positive stock figure of 1–3                                                                                                              |
+| 11  | Star ratings on product cards           | Done     | Average plus review count, with a screen-reader label                                                                                                |
+| 12  | Side-by-side comparison                 | Done     | Up to three laptops, sticky tray plus spec table                                                                                                     |
+| 13  | Search autocomplete                     | Done     | Keyboard navigable combobox in the header                                                                                                            |
+| 14  | Typo-tolerant search                    | Done     | Per-token edit distance, AND semantics                                                                                                               |
+| 15  | SSD / storage filter                    | Deferred | **No data.** The catalogue has no structured SSD size; the filter stays hidden instead of guessing. Fill SSD size in the admin editor and it appears |
 
-### Needs a business or policy decision
+## Merchandising
 
-| Feature                     | Blocker                                                                                                                                                                                         |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Coupons and discount codes  | Needs the shop to choose discount rules (percentage vs fixed, stacking, expiry) and an admin screen to issue codes. A half-built coupon engine that the shop cannot control is worse than none. |
-| Product bundles             | Bundled pricing changes the margin on two products at once; needs an explicit discount rule from the shop.                                                                                      |
-| Loyalty or points scheme    | Needs earning and redemption rules plus a liability policy.                                                                                                                                     |
-| Staff roles and permissions | The admin currently trusts `app_metadata.ik_role`. Per-role scopes (inventory vs orders vs prices) need a permission matrix the shop signs off on.                                              |
-| Bulk price updates          | Needs a pricing policy (rounding, currency, whether wholesale prices move too) before a bulk editor is safe.                                                                                    |
-| Saved addresses             | Checkout already remembers the last address locally; server-side address books need a retention policy.                                                                                         |
-| Notification preferences    | Needs a decision on which channels the shop will actually staff.                                                                                                                                |
+| #   | Feature                    | Status   | Notes                                                     |
+| --- | -------------------------- | -------- | --------------------------------------------------------- |
+| 16  | Wishlist                   | Existed  | Heart toggle, stored locally per browser                  |
+| 17  | Recently viewed products   | Existed  | Kept, shown under the catalogue                           |
+| 18  | Related / similar products | Existed  | Kept, nearest price                                       |
+| 19  | Saved carts across devices | Deferred | Needs a per-buyer cart table and a policy for guest carts |
+| 20  | Product bundles            | Deferred | Needs an explicit bundle discount rule from the shop      |
 
-### Needs credentials, accounts or infrastructure
+## Checkout and delivery
 
-| Feature                                | Blocker                                                                                  |
-| -------------------------------------- | ---------------------------------------------------------------------------------------- |
-| JazzCash / Easypaisa merchant payments | Requires merchant API credentials and a settlement agreement.                            |
-| OTP / SMS / WhatsApp verification      | Requires a third-party messaging account (Twilio, WhatsApp Business API) and its budget. |
-| Payment proof upload                   | Needs an object-storage bucket plus a retention policy for financial documents.          |
-| Review photo **uploads**               | Same storage requirement; photo links are supported in the meantime.                     |
-| Newsletter                             | Needs an email provider and a consent/opt-out process.                                   |
-| Error monitoring (Sentry)              | Needs a Sentry project and DSN.                                                          |
-| CDN in front of the API                | A hosting configuration change, tracked outside this repo.                               |
-| PWA / offline support                  | Needs a caching strategy and a decision on stale pricing.                                |
-| Backups and restore drills             | Supabase plan and operations task, not application code.                                 |
-| Barcode scanning                       | Needs scanner hardware and a barcode source for stock items.                             |
+| #   | Feature                             | Status   | Notes                                                                                           |
+| --- | ----------------------------------- | -------- | ----------------------------------------------------------------------------------------------- |
+| 21  | Delivery fee by distance            | Done     | Server-side tiers: ≤5 km ₨150, ≤15 km ₨250, ≤30 km ₨400, further ₨600                           |
+| 22  | Delivery ETA                        | Done     | Two business days, Sundays skipped, computed in the database                                    |
+| 23  | Order tracking                      | Existed  | Kept, with invoice and warranty fields                                                          |
+| 24  | Customer order cancellation         | Done     | Owner-only, while Pending / Confirmed / Inspected                                               |
+| 25  | Coupons and discount codes          | Deferred | Needs discount rules (percentage vs fixed, stacking, expiry) and an admin issuer                |
+| 26  | JazzCash / Easypaisa online payment | Deferred | Needs merchant API credentials and a settlement agreement                                       |
+| 27  | Payment proof upload                | Deferred | Needs an object-storage bucket and a retention policy for financial documents                   |
+| 28  | Saved addresses                     | Partial  | Checkout remembers the last address in the browser; a server address book needs retention rules |
+| 29  | OTP / SMS / WhatsApp verification   | Deferred | Needs a third-party messaging account and its budget                                            |
+| 30  | Invoice / receipt PDF               | Existed  | Kept — the printable invoice now also shows the delivery fee, distance, ETA and the paid total  |
 
-### Needs content or data the project does not have
+## Accounts
 
-| Feature                         | Blocker                                                                                                                                                                                                                                        |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Storage filter**              | `storage_gb` is empty on every product because the catalogue stores "512GB" only inside the `model` label, not as a reliable structured field. The filter stays hidden rather than guessing; fill SSD size in the admin editor and it appears. |
-| Review keyword filter           | Needs a moderation vocabulary and enough approved reviews to be useful.                                                                                                                                                                        |
-| Product Q&A                     | Needs a moderation policy and a staff owner for answers.                                                                                                                                                                                       |
-| Buying guides and landing pages | Needs written content from the shop.                                                                                                                                                                                                           |
-| Urdu localisation               | Needs translated copy; a machine translation of prices and warranty terms would be misleading.                                                                                                                                                 |
-| Spec-sheet PDF download         | Needs a layout decision and a PDF pipeline.                                                                                                                                                                                                    |
-| Change log UI                   | Partial: `ik_log` already records activity, but a readable history view needs field-level diffs that the current trigger does not capture.                                                                                                     |
-| Per-shop inventory              | Currently one stock figure per product; two branches would need a stock table keyed by shop.                                                                                                                                                   |
-| Phone-number login              | Depends on the SMS/OTP provider above.                                                                                                                                                                                                         |
-| Saved carts                     | A convenience feature; needs a decision on cross-device sync.                                                                                                                                                                                  |
+| #   | Feature                     | Status   | Notes                                                           |
+| --- | --------------------------- | -------- | --------------------------------------------------------------- |
+| 31  | Email accounts and sign-in  | Existed  | Kept, with Turnstile and Postgres rate limiting                 |
+| 32  | Phone-number login          | Deferred | Depends on the SMS/OTP provider above                           |
+| 33  | Order history               | Existed  | Kept, cancellable while pre-dispatch                            |
+| 34  | Dealer / wholesale accounts | Existed  | Kept, trade prices visible only after approval                  |
+| 35  | Notification preferences    | Deferred | Needs a decision on which channels the shop will actually staff |
+| 36  | Loyalty / points scheme     | Deferred | Needs earning and redemption rules plus a liability policy      |
+
+## Reviews
+
+| #   | Feature               | Status   | Notes                                                                                        |
+| --- | --------------------- | -------- | -------------------------------------------------------------------------------------------- |
+| 37  | Customer reviews      | Existed  | Kept                                                                                         |
+| 38  | Review moderation     | Existed  | Kept, approval is staff-only, forced by trigger                                              |
+| 39  | Verified-buyer badge  | Done     | Set by trigger only when the reviewer's own order contains that product                      |
+| 40  | Photo reviews         | Done     | https photo links, validated by CHECK and trigger. Direct uploads need a bucket (see #27)    |
+| 41  | Review keyword filter | Done     | Filters the approved reviews already on the page; no server query, so no new data is exposed |
+| 42  | Product Q&A           | Deferred | Needs a moderation policy and a named staff owner for answers                                |
+
+## Admin
+
+| #   | Feature                     | Status   | Notes                                                                          |
+| --- | --------------------------- | -------- | ------------------------------------------------------------------------------ |
+| 43  | Inventory editing           | Existed  | Kept, including image upload                                                   |
+| 44  | Structured spec fields      | Done     | Processor, screen, graphics, SSD size now editable — unlocks #15               |
+| 45  | Change log / audit view     | Partial  | `ik_log` already records activity; a readable field-level diff view is missing |
+| 46  | Bulk price update           | Deferred | Needs a pricing policy (rounding, wholesale prices) before a bulk editor       |
+| 47  | Staff roles and permissions | Deferred | Needs a permission matrix the shop signs off on                                |
+| 48  | Per-shop inventory          | Deferred | One stock figure today; two branches need a stock table keyed by shop          |
+| 49  | Backups and restore drills  | Deferred | Supabase plan and operations task, not application code                        |
+| 50  | Barcode / scanner stock     | Deferred | Needs scanner hardware and a barcode source for each unit                      |
+
+## Marketing, SEO and content
+
+| #   | Feature                         | Status   | Notes                                                                             |
+| --- | ------------------------------- | -------- | --------------------------------------------------------------------------------- |
+| 51  | Sitemap and structured data     | Existed  | Kept (`api/sitemap.mjs`, JSON-LD on product pages)                                |
+| 52  | Buying guides / blog            | Deferred | Needs written content from the shop                                               |
+| 53  | City and category landing pages | Deferred | Needs content and a canonical-URL plan                                            |
+| 54  | Urdu localisation               | Deferred | Needs translated copy; machine-translated prices and warranty terms would mislead |
+| 55  | Newsletter signup               | Deferred | Needs an email provider plus a consent and opt-out process                        |
+
+## Performance, reliability and access
+
+| #   | Feature                    | Status   | Notes                                                           |
+| --- | -------------------------- | -------- | --------------------------------------------------------------- |
+| 56  | Route-level code splitting | Done     | Admin, checkout, account and repair finder load on demand       |
+| 57  | Image optimisation (WebP)  | Existed  | Done in the previous pass: 7.6 MB → 4.3 MB                      |
+| 58  | Lazy image loading         | Done     | `loading="lazy"` on cards, galleries and review photos          |
+| 59  | Accessibility pass         | Done     | Skip link, focus rings, reduced motion, labelled controls       |
+| 60  | CDN in front of the API    | Deferred | Hosting configuration, tracked outside this repository          |
+| 61  | Error monitoring (Sentry)  | Deferred | Needs a Sentry project and DSN                                  |
+| 62  | PWA / offline support      | Deferred | Needs a caching strategy and a decision on serving stale prices |
+
+## How the work was split
+
+- **Built on this branch:** items 1–14, 21, 22, 24, 39, 40, 41, 44, 56, 58, 59
+  (plus the security and cleanup pass merged in #21).
+- **Already in the site, kept working:** 16–18, 23, 30, 31, 33, 34, 37, 38,
+  43, 51, 57.
+- **Everything else** is deferred for exactly one of three reasons: a shop
+  policy decision, a third-party account or credential, or data/content the
+  project does not have. None of them are waiting on engineering time alone.
 
 ## Verification
 
-- `npm test` — 69 tests, including typo search, facet filtering, comparison
-  rows, delivery-date formatting, the comparison tray and a full App render.
-- `npm run lint`, `npm run build`.
-- Live database probes: backfill results, `ik_delivery_quote()` at four
-  distances, order cancellation as the owner, `ik_product_stats()` as an
-  anonymous visitor, and a verified-buyer review (still `approved = false`).
+- `npm test` — 69 tests across 10 files (typo search, facets, comparison rows,
+  date formatting, tray behaviour, a full App render).
+- `npm run lint` — 0 errors; `npm run build` — succeeds with split chunks.
+- Live database probes: spec backfill, `ik_delivery_quote()` at four distances,
+  owner cancellation, `ik_product_stats()` as an anonymous visitor, and a
+  verified-buyer review still stored `approved = false`.

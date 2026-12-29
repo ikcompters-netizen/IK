@@ -47,7 +47,21 @@ export function Invoice({ o }) {
                   <strong>{cash(i.price * i.qty)}</strong>
                 </header>
               ))}
-              <h3>Merchandise total: {cash(sum(o))}</h3>
+              <header>
+                <span>
+                  Delivery
+                  {Number(o.distance_km)
+                    ? ` (${Number(o.distance_km)} km)`
+                    : ""}
+                </span>
+                <strong>{cash(Number(o.delivery_fee) || 0)}</strong>
+              </header>
+              <h3>
+                Merchandise total: {cash(sum(o))} · Delivery:{" "}
+                {cash(Number(o.delivery_fee) || 0)} · Total:{" "}
+                {cash(sum(o) + (Number(o.delivery_fee) || 0))}
+              </h3>
+              {o.eta && <p>Estimated delivery: {formatDate(o.eta)}</p>}
               <p>
                 {o.payment} · {o.paid ? "Paid" : "Unpaid"} · {o.status}
               </p>
