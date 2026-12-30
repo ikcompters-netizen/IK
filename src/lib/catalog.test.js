@@ -1,7 +1,13 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { PRODUCT_COLUMNS, accessory, productPath } from "./catalog";
+import {
+  PRODUCT_COLUMNS,
+  accessory,
+  isGear,
+  productPath,
+  searchScope,
+} from "./catalog";
 
 const migrations = fileURLToPath(
   new URL("../../supabase/migrations/", import.meta.url),
@@ -57,5 +63,44 @@ describe("productPath", () => {
   it("recognises accessory categories", () => {
     expect(accessory({ category: "Mice" })).toBe(true);
     expect(accessory({ category: "Gaming" })).toBe(false);
+  });
+});
+
+describe("search scope", () => {
+  const laptop = { id: 1, name: "HP EliteBook", category: "Business" };
+  const charger = {
+    id: 13,
+    name: "HP 45W Charger",
+    category: "Laptop chargers",
+  };
+  const mouse = { id: 171, name: "USB Mouse", category: "Mice" };
+  const products = [laptop, charger, mouse];
+
+  it("keeps accessories out of the laptop search", () => {
+    expect(searchScope(products, "").map((p) => p.id)).toEqual([1]);
+    expect(searchScope(products, "Used").map((p) => p.id)).toEqual([1]);
+    expect(searchScope(products, "All Laptops").map((p) => p.id)).toEqual([1]);
+  });
+
+  it("searches accessories only inside the accessories shop", () => {
+    expect(searchScope(products, "Accessories").map((p) => p.id)).toEqual([
+      13, 171,
+    ]);
+    expect(searchScope(products, "Laptop chargers").map((p) => p.id)).toEqual([
+      13, 171,
+    ]);
+  });
+
+  it("lets the wishlist search everything the shopper saved", () => {
+    expect(searchScope(products, "Wishlist").map((p) => p.id)).toEqual([
+      1, 13, 171,
+    ]);
+  });
+
+  it("recognises the accessories hub and its categories", () => {
+    expect(isGear("Accessories")).toBe(true);
+    expect(isGear("Mice")).toBe(true);
+    expect(isGear("All Laptops")).toBe(false);
+    expect(isGear("")).toBe(false);
   });
 });

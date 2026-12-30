@@ -7,8 +7,11 @@ import RecentViews from "../components/RecentViews";
 import Accessories from "../components/Accessories";
 import { More, matches } from "./Home";
 
+// Accessories are not a laptop collection: they get their own band at the top
+// of the home page and their own page, so they no longer repeat here as a
+// fourth grid of laptop-looking cards.
 const groupsFor = (home) =>
-  home ? ["Latest arrivals", "Accessories", "Used", "New", "Gaming"] : [""];
+  home ? ["Latest arrivals", "Used", "New", "Gaming"] : [""];
 
 /**
  * Catalogue listing: filters, collections and the home-page sections.
@@ -44,11 +47,11 @@ export default function Storefront({
   const itemsFor = (group) =>
     !home
       ? list
-      : group === "Accessories"
-        ? products.filter(accessory).slice(0, 4)
-        : group === "Latest arrivals"
-          ? [...laptops].reverse().slice(0, 4)
-          : laptops.filter((p) => matches(p, group)).slice(0, 4);
+      : group === "Latest arrivals"
+        ? [...laptops].reverse().slice(0, 4)
+        : laptops.filter((p) => matches(p, group)).slice(0, 4);
+
+  const accessoriesOnly = list.filter(accessory).length;
 
   return (
     <main id="catalog" tabIndex={-1}>
@@ -59,10 +62,11 @@ export default function Storefront({
             filter={filter}
             limits={limits}
             update={setLimits}
+            products={products}
           />
         )}
 
-        {!home && (
+        {!home && !gear && (
           <RefineBar
             count={list.length}
             limits={limits}
@@ -82,19 +86,29 @@ export default function Storefront({
         {groupsFor(home).map((group) => {
           const items = itemsFor(group);
           if (home && !items.length) return null;
-          const showViewAll = ["Latest arrivals", "Accessories"].includes(group)
-            ? ""
-            : " laptops";
+          const showViewAll = group === "Latest arrivals" ? "" : " laptops";
           return (
-            <div key={group} className="collection">
+            <div
+              key={group}
+              className={"collection" + (gear ? " gearShop" : "")}
+            >
               <header>
                 <h2>
                   {home
                     ? group + showViewAll
                     : query
                       ? "Search results"
-                      : categoryLabel(filter)}
+                      : filter === "Accessories"
+                        ? "All accessories"
+                        : categoryLabel(filter)}
                 </h2>
+                {gear && (
+                  <small className="sample">
+                    {accessoriesOnly === 1
+                      ? "1 accessory"
+                      : `${accessoriesOnly} accessories`}
+                  </small>
+                )}
                 {home ? (
                   <button
                     onClick={() =>

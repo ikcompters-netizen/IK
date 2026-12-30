@@ -1,7 +1,7 @@
 import React, { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { MessageCircle } from "lucide-react";
 import { db } from "./lib/supabase";
-import { accessories, accessory } from "./lib/catalog";
+import { isGear, accessory, searchScope } from "./lib/catalog";
 import { productKey, variants } from "./lib/products";
 import { currentRoute, metadata } from "./lib/product";
 import { money } from "./lib/money";
@@ -200,12 +200,18 @@ export default function App() {
   }
 
   const laptops = products.filter((p) => !accessory(p));
-  const gear = accessories.includes(filter) || filter === "Accessories";
+  const gear = isGear(filter);
+  // Laptops and accessories are separate shops: the header search only looks
+  // at the one you are browsing (see searchScope).
+  const scope = useMemo(
+    () => searchScope(products, filter),
+    [products, filter],
+  );
   const home = !filter && !query;
   const facets = useMemo(() => facetsFor(products), [products]);
 
   const list = useMemo(() => {
-    const base = products.filter(
+    const base = (query.trim() ? scope : products).filter(
       (p) =>
         (!accessory(p) || gear || !filter || filter === "Wishlist") &&
         (!filter ||
@@ -243,11 +249,11 @@ export default function App() {
 
     return ordered;
     // `wish` and `stats` change the result set and the ordering respectively.
-  }, [products, filter, query, limits, wish, sort, stats, gear]);
+  }, [products, filter, query, limits, wish, sort, stats, gear, scope]);
 
   const suggestions = useMemo(
-    () => suggestProducts(products, query, 6),
-    [products, query],
+    () => suggestProducts(scope, query, 6),
+    [scope, query],
   );
 
   const historyItems = recent
@@ -285,7 +291,10 @@ export default function App() {
         wishCount={wish.length}
         cartCount={cartCount(bag, cart, code)}
         onCart={openCart}
-        onSubmit={() => shop("", query)}
+        // Searching inside the accessories shop (or the wishlist) stays there.
+        onSubmit={() =>
+          shop(gear || filter === "Wishlist" ? filter : "", query)
+        }
         money={money}
       />
       <Nav shop={shop} onBrands={() => setModal("Brands")} />
