@@ -134,7 +134,7 @@ export default function Accessories({
         ))}
       </div>
 
-      {filter === "Laptop chargers" && (
+      {(hub || filter === "Laptop chargers") && (
         <ChargerFinder limits={limits} update={update} />
       )}
 

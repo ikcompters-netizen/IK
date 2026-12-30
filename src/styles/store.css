@@ -159,6 +159,18 @@ body article strong {
   width: 68px;
   margin: 0;
 }
+/* A missing photo must keep the gallery's geometry. */
+.gallery > .photoMissing {
+  height: 390px;
+  margin-top: 0;
+}
+.gallery header .photoMissing {
+  height: 48px;
+  width: 68px;
+  margin: 0;
+  gap: 0;
+  font-size: 0;
+}
 .choice,
 .details textarea {
   white-space: normal;
@@ -274,7 +286,8 @@ body article strong {
   body main h2 {
     font-size: 22px;
   }
-  .gallery > img {
+  .gallery > img,
+  .gallery > .photoMissing {
     height: 260px;
   }
   .choice {
@@ -488,11 +501,61 @@ body article strong {
   border-color: #1484ff;
   color: #fff;
 }
+.gearSpecs {
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 4px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.gearSpecs li {
+  display: inline-flex;
+  color: #165ab5;
+  background: #eef4ff;
+  border: 1px solid #d5e3fb;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 11px;
+  font-weight: 650;
+}
+.photoMissing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 175px;
+  margin-top: 24px;
+  color: #8595ad;
+  background: repeating-linear-gradient(
+    135deg,
+    #f4f7fc,
+    #f4f7fc 10px,
+    #eef3fa 10px,
+    #eef3fa 20px
+  );
+  border-radius: 10px;
+  font-size: 12px;
+  text-align: center;
+}
+.photoMissing svg {
+  width: 26px;
+  height: 26px;
+  opacity: 0.55;
+}
+.photoMissing small {
+  color: #8595ad;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 11px;
+}
 /* The accessories page lists every accessory, five to a row on desktop. */
 .gearShop .grid {
   grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
 }
-.gearShop .grid article img {
+.gearShop .grid article img,
+.gearShop .grid article .photoMissing {
   height: 132px;
 }
 @media (max-width: 900px) {
@@ -523,6 +586,24 @@ body article strong {
   .gearTiles button > svg:last-child {
     display: none;
   }
+}
+/* The finder sits in a white card inside the dark accessories band: without an
+   explicit colour its labels and selects inherited the band's near-white text
+   and vanished into the white background. */
+.chargerFinder {
+  color: #33445f;
+}
+.chargerFinder label,
+.chargerFinder select {
+  color: #1d2c44;
+}
+.chargerFinder select {
+  border: 1px solid #b9c6d8;
+  border-radius: 7px;
+  padding: 8px 10px;
+}
+.chargerFinder button {
+  color: #1563de;
 }
 .chargerFinder > div {
   display: grid;

@@ -3,6 +3,7 @@ import { accessory } from "../lib/catalog";
 import { productPath } from "../lib/product";
 import { storageOf, variants } from "../lib/products";
 import Rating from "../components/Rating";
+import Photo from "../components/Photo";
 import React, { useState } from "react";
 import { ShoppingCart, MessageCircle } from "lucide-react";
 import "../styles/store.css";
@@ -33,7 +34,7 @@ export function Page({
         <button onClick={() => shop()}>← Back to catalogue</button>
         <div className="details">
           <div className="gallery">
-            <img
+            <Photo
               className="zoomPhoto"
               src={image}
               alt={`${p.name}, full view`}
@@ -58,7 +59,7 @@ export function Page({
                   aria-pressed={image === url}
                   aria-label={`Show photo ${index + 1} of ${all.length}`}
                 >
-                  <img src={url} alt="" />
+                  <Photo src={url} alt="" label="No photo" />
                 </button>
               ))}
             </header>
