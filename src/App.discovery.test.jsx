@@ -29,6 +29,7 @@ const rows = [
     category: "Laptop chargers",
     condition: "New",
     photo: "/chargers/171.webp",
+    details: { Wattage: "45W", Connector: "HP blue pin", "Laptop brand": "HP" },
   }),
   make(1, "HP EliteBook 840 G8", 94500, { processor: "Intel Core i5" }),
   make(5, "Lenovo ThinkPad T14", 69000, { processor: "AMD Ryzen 5" }),
@@ -172,6 +173,35 @@ describe("catalogue discovery", () => {
     // The laptop grid is gone: accessories are their own shop now.
     expect(container.querySelectorAll(".gearShop .grid article").length).toBe(
       1,
+    );
+  });
+
+  it("shows the specs that tell near-identical chargers apart", async () => {
+    const { container } = await renderCatalogue();
+    fireEvent.click(screen.getAllByRole("button", { name: "Accessories" })[0]);
+    const chips = [
+      ...container.querySelectorAll(".gearShop .gearSpecs li"),
+    ].map((node) => node.textContent);
+    expect(chips).toEqual(["45W", "HP blue pin"]);
+  });
+
+  it("filters the accessories shop by charger wattage", async () => {
+    const { container } = await renderCatalogue();
+    fireEvent.click(screen.getAllByRole("button", { name: "Accessories" })[0]);
+
+    // The finder is available inside the accessories shop, not just on chargers.
+    fireEvent.change(screen.getByLabelText("Wattage"), {
+      target: { value: "45W" },
+    });
+    expect(container.querySelectorAll(".gearShop .grid article").length).toBe(
+      1,
+    );
+
+    fireEvent.change(screen.getByLabelText("Wattage"), {
+      target: { value: "65W" },
+    });
+    expect(container.querySelectorAll(".gearShop .grid article").length).toBe(
+      0,
     );
   });
 });

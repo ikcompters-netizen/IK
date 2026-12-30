@@ -201,6 +201,9 @@ export default function App() {
 
   const laptops = products.filter((p) => !accessory(p));
   const gear = isGear(filter);
+  // The charger finder is used on the chargers page and on the accessories
+  // hub, so its filters apply wherever a shopper has set them.
+  const chargerFilters = Object.values(limits.charger || {}).some(Boolean);
   // Laptops and accessories are separate shops: the header search only looks
   // at the one you are browsing (see searchScope).
   const scope = useMemo(
@@ -223,7 +226,7 @@ export default function App() {
           p.name.toLowerCase().startsWith(filter.toLowerCase()) ||
           (filter === "Wishlist" && wish.includes(code(p))) ||
           (filter === "Budget" && p.price <= 150000)) &&
-        (filter !== "Laptop chargers" || chargerMatch(p, limits)) &&
+        (!chargerFilters || chargerMatch(p, limits)) &&
         matchesFacets(p, limits) &&
         (!limits.max || p.price <= +limits.max) &&
         (!limits.min || p.price >= +limits.min),
@@ -249,7 +252,18 @@ export default function App() {
 
     return ordered;
     // `wish` and `stats` change the result set and the ordering respectively.
-  }, [products, filter, query, limits, wish, sort, stats, gear, scope]);
+  }, [
+    products,
+    filter,
+    query,
+    limits,
+    wish,
+    sort,
+    stats,
+    gear,
+    scope,
+    chargerFilters,
+  ]);
 
   const suggestions = useMemo(
     () => suggestProducts(scope, query, 6),

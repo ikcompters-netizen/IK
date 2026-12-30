@@ -3,6 +3,14 @@ import { Columns3, Heart } from "lucide-react";
 import { accessory, categoryLabel, productPath } from "../lib/catalog";
 import { memoryLabel } from "../lib/products";
 import Rating from "./Rating";
+import Photo from "./Photo";
+
+// Chargers are photographed as near-identical black bricks, so the two specs
+// that actually tell them apart are repeated as chips on the card.
+const chips = (p) =>
+  accessory(p) && p.details
+    ? [p.details.Wattage, p.details.Connector].filter(Boolean)
+    : [];
 
 const stockLine = (p) =>
   !p.price
@@ -45,11 +53,18 @@ export default function ProductCard({
         href={productPath(p)}
         style={{ textDecoration: "none" }}
       >
-        <img alt={p.name} src={p.photo} loading="lazy" />
+        <Photo alt={p.name} src={p.photo} loading="lazy" />
         {p.rear && p.rear !== p.photo && (
-          <img className="rear" alt="" src={p.rear} loading="lazy" />
+          <Photo className="rear" alt="" src={p.rear} loading="lazy" />
         )}
         <h3>{p.name}</h3>
+        {chips(p).length > 0 && (
+          <ul className="gearSpecs">
+            {chips(p).map((chip) => (
+              <li key={chip}>{chip}</li>
+            ))}
+          </ul>
+        )}
         <Rating rating={stats?.rating} reviews={stats?.reviews} />
         {stockLine(p)}
         <br />

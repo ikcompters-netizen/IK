@@ -6,6 +6,7 @@ import ProductCard from "./ProductCard";
 import CompareTray from "./CompareTray";
 import RefineBar from "./RefineBar";
 import Storefront from "../pages/Storefront";
+import Photo from "./Photo";
 import { money } from "../lib/money";
 
 afterEach(cleanup);
@@ -102,6 +103,24 @@ describe("ProductCard", () => {
   });
 });
 
+describe("Photo", () => {
+  it("shows a placeholder instead of a broken image", () => {
+    const { container } = render(<Photo src="" alt="HP 45W Charger" />);
+    const box = container.querySelector(".photoMissing");
+    expect(box).toBeTruthy();
+    expect(box.getAttribute("aria-label")).toContain("HP 45W Charger");
+    expect(container.querySelector("img")).toBeNull();
+  });
+
+  it("swaps a photo that fails to load for the placeholder", () => {
+    const { container } = render(
+      <Photo src="/chargers/missing.webp" alt="Dell 90W" />,
+    );
+    fireEvent.error(container.querySelector("img"));
+    expect(container.querySelector(".photoMissing")).toBeTruthy();
+  });
+});
+
 describe("Storefront", () => {
   const props = {
     products: [laptop, mouse],
@@ -160,6 +179,9 @@ describe("Storefront", () => {
     expect(text).toContain("All accessories");
     expect(screen.queryByLabelText("Sort products")).toBeTruthy();
     expect(container.querySelector(".gearShop .grid")).toBeTruthy();
+    // The charger finder works here too, so 115 look-alike chargers can be
+    // narrowed by wattage or connector.
+    expect(container.textContent).toContain("Find a laptop charger");
   });
 
   it("gives accessories their own band on the home page", () => {
