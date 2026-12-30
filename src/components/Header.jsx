@@ -58,7 +58,7 @@ export default function Header({
         <input
           value={query}
           role="combobox"
-          aria-label="Search laptops, chargers, cables, mice and keyboards"
+          aria-label="Search laptops"
           aria-autocomplete="list"
           aria-expanded={open}
           aria-controls="search-suggestions"
@@ -69,7 +69,7 @@ export default function Header({
             setActive(-1);
           }}
           onKeyDown={onKeyDown}
-          placeholder="Search laptops, chargers, cables, mice and keyboards…"
+          placeholder="Search laptops by model, processor or RAM…"
         />
         {open && (
           <div className="suggest" id="search-suggestions" role="listbox">

@@ -39,6 +39,21 @@ const mouse = {
 
 const noop = () => {};
 
+// The home page reads reviews through db; an inert thenable query is enough.
+const dbStub = {
+  from: () => {
+    const query = {
+      select: () => query,
+      eq: () => query,
+      order: () => query,
+      limit: () => Promise.resolve({ data: [], error: null }),
+      then: (resolve) =>
+        Promise.resolve({ data: [], error: null }).then(resolve),
+    };
+    return query;
+  },
+};
+
 describe("ProductCard", () => {
   it("shows RAM without inventing a storage size", () => {
     const { container } = render(
@@ -117,6 +132,53 @@ describe("Storefront", () => {
     expect(container.textContent).toContain("All Laptops");
     expect(container.textContent).toContain("HP EliteBook 840 G8");
     expect(container.textContent).toContain("2 matches");
+  });
+
+  it("lists every accessory on the accessories page", () => {
+    const charger = {
+      ...mouse,
+      id: 13,
+      name: "HP 45W Blue Pin Charger",
+      category: "Laptop chargers",
+    };
+    const { container } = render(
+      <Storefront
+        {...props}
+        products={[laptop, mouse, charger]}
+        laptops={[laptop]}
+        list={[mouse, charger]}
+        filter="Accessories"
+        gear
+      />,
+    );
+    const text = container.textContent;
+    // Both accessories, and neither the laptop nor a laptop-style refine bar.
+    expect(text).toContain("USB Mouse");
+    expect(text).toContain("HP 45W Blue Pin Charger");
+    expect(text).not.toContain("HP EliteBook 840 G8");
+    expect(text).toContain("2 accessories");
+    expect(text).toContain("All accessories");
+    expect(screen.queryByLabelText("Sort products")).toBeTruthy();
+    expect(container.querySelector(".gearShop .grid")).toBeTruthy();
+  });
+
+  it("gives accessories their own band on the home page", () => {
+    const { container } = render(
+      <Storefront
+        {...props}
+        products={[laptop, mouse]}
+        laptops={[laptop]}
+        list={[laptop, mouse]}
+        home
+        db={dbStub}
+      />,
+    );
+    const band = container.querySelector(".gearBand");
+    expect(band).toBeTruthy();
+    expect(band.textContent).toContain("Accessories & parts");
+    expect(band.textContent).toContain("1 item");
+    // Accessories no longer repeat as a laptop-looking card group.
+    expect(container.textContent).not.toContain("Accessories laptops");
   });
 
   it("explains an empty catalogue", () => {

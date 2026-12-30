@@ -19,7 +19,26 @@ export const accessories = [
 
 export const accessory = (p) => accessories.includes(p.category);
 
+/** True for the accessories hub and for each accessory category. */
+export const isGear = (filter = "") =>
+  filter === "Accessories" || accessories.includes(filter);
+
 export const categoryLabel = (name) => (name === "Mice" ? "Mouse" : name);
+
+/**
+ * What the header search box is allowed to find.
+ *
+ * Laptops and accessories are separate shops: a query typed on a laptop page
+ * must never return chargers or cables, and a query typed inside the
+ * accessories shop must never return laptops. The wishlist is the exception —
+ * it holds whatever the shopper saved.
+ */
+export const searchScope = (products, filter = "") =>
+  isGear(filter)
+    ? products.filter(accessory)
+    : filter === "Wishlist"
+      ? products
+      : products.filter((p) => !accessory(p));
 
 /**
  * Columns the browser may read from ik_products.

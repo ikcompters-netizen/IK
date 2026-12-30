@@ -25,6 +25,11 @@ const make = (id, name, price, extra = {}) => ({
 });
 
 const rows = [
+  make(171, "HP 45W Blue Pin Charger", 5990, {
+    category: "Laptop chargers",
+    condition: "New",
+    photo: "/chargers/171.webp",
+  }),
   make(1, "HP EliteBook 840 G8", 94500, { processor: "Intel Core i5" }),
   make(5, "Lenovo ThinkPad T14", 69000, { processor: "AMD Ryzen 5" }),
   make(4, "Apple MacBook Air M3", 215000, {
@@ -141,5 +146,32 @@ describe("catalogue discovery", () => {
       .filter(Boolean);
     expect(prices).toEqual([...prices].sort((a, b) => a - b));
     expect(prices.length).toBeGreaterThan(1);
+  });
+
+  it("keeps accessories out of the laptop search", async () => {
+    await renderCatalogue();
+    fireEvent.change(screen.getByLabelText(/Search laptops/), {
+      target: { value: "charger" },
+    });
+    // A charger is in the catalogue, but the laptop search never offers it.
+    const box = screen.getByRole("listbox");
+    expect(within(box).queryAllByRole("option")).toEqual([]);
+    expect(box.textContent).toContain("No matches");
+  });
+
+  it("lists every accessory on the accessories page", async () => {
+    const { container } = await renderCatalogue();
+    fireEvent.click(screen.getAllByRole("button", { name: "Accessories" })[0]);
+
+    const names = [
+      ...container.querySelectorAll(".gearShop .grid article h3"),
+    ].map((node) => node.textContent);
+    expect(names).toEqual(["HP 45W Blue Pin Charger"]);
+    expect(container.textContent).toContain("All accessories");
+    expect(container.textContent).toContain("1 accessory");
+    // The laptop grid is gone: accessories are their own shop now.
+    expect(container.querySelectorAll(".gearShop .grid article").length).toBe(
+      1,
+    );
   });
 });
